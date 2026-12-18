@@ -2,7 +2,7 @@
 
 Backend API — **Node.js + Express.js + TypeScript** (stack APPROVED in brief).
 
-**Status: scaffold only.** No business features, no database models, no routes beyond `GET /health`. Schema/API decisions remain PROPOSED (see `../../docs/11-project-management/DECISIONS.md`); Mongoose is intentionally **not** installed until the schema is explicitly approved. Architecture direction: `../../docs/03-architecture/BACKEND-ARCHITECTURE.md`.
+**Status: early implementation, schema/API not frozen.** Better Auth identity, catalogue read, and inventory foundations are implemented against the current draft Data Dictionary. OPEN business inputs (including taxonomy, size standards, inventory threshold, and auth/session sub-decisions) remain unassumed. See `../../docs/11-project-management/CURRENT-STATUS.md` and `../../docs/11-project-management/DECISIONS.md`.
 
 ## Run (independent)
 
@@ -10,7 +10,7 @@ Backend API — **Node.js + Express.js + TypeScript** (stack APPROVED in brief).
 npm install
 npm run build
 npm start          # listens on PORT (default 4000), GET /health -> {"status":"ok"}
-npm test           # build + node:test smoke
+npm test           # build + unit/integration tests (Atlas replica-set tests if .env is configured)
 npm run lint       # ESLint (flat config)
 npm run typecheck  # tsc --noEmit
 ```
@@ -31,3 +31,10 @@ Copy `.env.example` to `.env` for local values. Never commit secrets (`.env` is 
 | `src/health.ts`                            | Pure health payload (unit-smoke tested)                                |
 | `test/`                                    | Node built-in test runner smoke tests (no extra test framework dep)    |
 | `tsconfig*.json`                           | Extends `@lebaz/shared-config` base; strict mode                       |
+
+## Implemented API areas (draft)
+
+- Better Auth endpoints: `/api/auth/*`; identity: `/me`, `/me/addresses`, `/admin/roles`.
+- Public catalogue reads: `/catalog/categories`, `/catalog/brands`, `/catalog/products`, `/catalog/products/:slug`.
+- Admin inventory: `GET /admin/inventory`, `GET /admin/inventory/low-stock`, `POST /admin/inventory/stock-in`, `POST /admin/inventory/adjustments` (permission-gated).
+- Catalogue write CRUD is not exposed yet. Stock mutations are audited transactionally; reservation/checkout flows are not implemented in this module.

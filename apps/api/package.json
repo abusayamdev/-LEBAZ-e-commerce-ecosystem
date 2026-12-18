@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run build && node --test test/health.test.js test/env.test.js test/app.test.js test/auth.test.js test/transaction.test.js test/identity.test.js"
+    "test": "npm run build && node --test test/health.test.js test/env.test.js test/app.test.js test/auth.test.js test/transaction.test.js test/identity.test.js test/catalog.test.js test/inventory.test.js"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",
