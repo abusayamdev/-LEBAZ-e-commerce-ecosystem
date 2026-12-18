@@ -10,8 +10,6 @@ import { getAvailabilityMap } from '../inventory/inventory.service';
 type LeanProduct = Product & { _id: unknown };
 type LeanVariant = Variant & { _id: unknown };
 
-const MAX_DEPTH = 10;
-
 function isDuplicateKey(err: unknown): boolean {
   return Boolean(err && typeof err === 'object' && (err as { code?: number }).code === 11000);
 }
@@ -52,20 +50,20 @@ export function presentProduct(
 // --- Categories --------------------------------------------------------------
 
 async function assertParentChain(parentId: string | undefined, selfId?: string): Promise<void> {
-  if (!parentId) return;
+  const visited = new Set<string>();
+  if (selfId) visited.add(selfId);
   let cursor: string | undefined = parentId;
-  for (let depth = 0; depth < MAX_DEPTH; depth++) {
-    if (selfId && cursor === selfId) {
+  while (cursor) {
+    if (visited.has(cursor)) {
       throw new HttpError(422, 'VALIDATION_ERROR', 'Category parent would create a cycle');
     }
+    visited.add(cursor);
     const parent = (await CategoryModel.findById(cursor).lean()) as Category | null;
     if (!parent) throw new HttpError(404, 'NOT_FOUND', 'Parent category not found');
     cursor = (parent as { parentId?: unknown }).parentId
       ? String((parent as { parentId: unknown }).parentId)
       : undefined;
-    if (!cursor) return;
   }
-  throw new HttpError(422, 'VALIDATION_ERROR', 'Category depth exceeds maximum');
 }
 
 export async function createCategory(input: {
@@ -88,9 +86,73 @@ export async function createCategory(input: {
   }
 }
 
-export async function listCategories(publishedOnly: boolean): Promise<Category[]> {
+export async function listCategories(
+  publishedOnly: boolean,
+  page = 1,
+  pageSize = 50,
+): Promise<{ items: Category[]; totalItems: number; page: number; pageSize: number }> {
   const filter = publishedOnly ? { isPublished: true } : {};
-  return CategoryModel.find(filter).sort({ sortOrder: 1, nameBn: 1 }).lean() as Promise<Category[]>;
+  const safePage = Math.max(1, page);
+  const safePageSize = Math.min(100, Math.max(1, pageSize));
+  const [items, totalItems] = await Promise.all([
+    CategoryModel.find(filter)
+      .sort({ sortOrder: 1, nameBn: 1 })
+      .skip((safePage - 1) * safePageSize)
+      .limit(safePageSize)
+      .lean(),
+    CategoryModel.countDocuments(filter),
+  ]);
+  return { items: items as Category[], totalItems, page: safePage, pageSize: safePageSize };
+}
+
+export async function updateCategory(
+  id: string,
+  input: Partial<{
+    parentId: string | null;
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+    imageUrl: string;
+    sortOrder: number;
+    isPublished: boolean;
+  }>,
+): Promise<Category> {
+  const category = await CategoryModel.findById(id);
+  if (!category) throw new HttpError(404, 'NOT_FOUND', 'Category not found');
+  const nextParentId =
+    input.parentId === null
+      ? undefined
+      : input.parentId === undefined
+        ? category.parentId
+          ? String(category.parentId)
+          : undefined
+        : input.parentId;
+  await assertParentChain(nextParentId, id);
+  if (input.parentId === null) category.parentId = undefined;
+  else if (input.parentId !== undefined) category.parentId = new Types.ObjectId(input.parentId);
+  for (const [key, value] of Object.entries(input)) {
+    if (key !== 'parentId') (category as unknown as Record<string, unknown>)[key] = value;
+  }
+  try {
+    await category.save();
+    return category.toObject() as Category;
+  } catch (err) {
+    if (isDuplicateKey(err)) throw new HttpError(409, 'DUPLICATE_SLUG', 'Category slug already exists');
+    throw err;
+  }
+}
+
+export async function deleteCategory(id: string): Promise<void> {
+  const category = await CategoryModel.findById(id);
+  if (!category) throw new HttpError(404, 'NOT_FOUND', 'Category not found');
+  const [childCount, productCount] = await Promise.all([
+    CategoryModel.countDocuments({ parentId: id }),
+    ProductModel.countDocuments({ categoryId: id }),
+  ]);
+  if (childCount || productCount) {
+    throw new HttpError(409, 'CATEGORY_IN_USE', 'Category with child categories or products cannot be deleted');
+  }
+  await category.deleteOne();
 }
 
 // --- Brands ------------------------------------------------------------------
@@ -113,9 +175,47 @@ export async function createBrand(input: {
   }
 }
 
-export async function listBrands(activeOnly: boolean): Promise<Brand[]> {
+export async function listBrands(
+  activeOnly: boolean,
+  page = 1,
+  pageSize = 50,
+): Promise<{ items: Brand[]; totalItems: number; page: number; pageSize: number }> {
   const filter = activeOnly ? { status: 'active' } : {};
-  return BrandModel.find(filter).sort({ sortOrder: 1, nameBn: 1 }).lean() as Promise<Brand[]>;
+  const safePage = Math.max(1, page);
+  const safePageSize = Math.min(100, Math.max(1, pageSize));
+  const [items, totalItems] = await Promise.all([
+    BrandModel.find(filter)
+      .sort({ sortOrder: 1, nameBn: 1 })
+      .skip((safePage - 1) * safePageSize)
+      .limit(safePageSize)
+      .lean(),
+    BrandModel.countDocuments(filter),
+  ]);
+  return { items: items as Brand[], totalItems, page: safePage, pageSize: safePageSize };
+}
+
+export async function updateBrand(
+  id: string,
+  input: Partial<{
+    nameBn: string;
+    nameEn: string;
+    slug: string;
+    logoUrl: string;
+    websiteUrl: string;
+    sortOrder: number;
+    status: 'active' | 'archived';
+  }>,
+): Promise<Brand> {
+  const brand = await BrandModel.findById(id);
+  if (!brand) throw new HttpError(404, 'NOT_FOUND', 'Brand not found');
+  Object.assign(brand, input);
+  try {
+    await brand.save();
+    return brand.toObject() as Brand;
+  } catch (err) {
+    if (isDuplicateKey(err)) throw new HttpError(409, 'DUPLICATE_SLUG', 'Brand slug already exists');
+    throw err;
+  }
 }
 
 // --- Products & variants -----------------------------------------------------
@@ -126,6 +226,9 @@ export async function createProduct(input: Record<string, unknown>): Promise<Pro
   if (input.brandId) {
     const brand = await BrandModel.findById(input.brandId as string).lean();
     if (!brand) throw new HttpError(404, 'NOT_FOUND', 'Brand not found');
+    if (brand.status !== 'active') {
+      throw new HttpError(422, 'INACTIVE_BRAND', 'Archived brands cannot be assigned to new products');
+    }
   }
   try {
     const created = await ProductModel.create(input);

@@ -10,8 +10,16 @@ const { ProductModel } = require('../dist/modules/catalog/product.model.js');
 const { VariantModel } = require('../dist/modules/catalog/variant.model.js');
 const { InventoryModel } = require('../dist/modules/inventory/inventory.model.js');
 const {
+  createBrand,
+  createCategory,
+  createProduct,
+  deleteCategory,
   getPublicProductBySlug,
+  listBrands,
+  listCategories,
   listPublicProducts,
+  updateBrand,
+  updateCategory,
 } = require('../dist/modules/catalog/catalog.service.js');
 
 function readTestUri() {
@@ -82,4 +90,53 @@ test('public product listing paginates and presents variant availability', skipO
   const detail = await getPublicProductBySlug('cotton-shirt');
   assert.equal(detail.slug, 'cotton-shirt');
   assert.equal(detail.variants.length, 1);
+});
+
+test('category tree prevents cycles and protects referenced categories from deletion', skipOpts, async () => {
+  const parent = await createCategory({
+    nameBn: 'অ্যাক্সেসরিজ',
+    slug: 'accessories',
+    isPublished: true,
+  });
+  const child = await createCategory({
+    parentId: String(parent._id),
+    nameBn: 'ব্যাগ',
+    slug: 'bags',
+  });
+
+  await assert.rejects(
+    updateCategory(String(parent._id), { parentId: String(child._id) }),
+    { code: 'VALIDATION_ERROR' },
+  );
+  await assert.rejects(deleteCategory(String(parent._id)), { code: 'CATEGORY_IN_USE' });
+  const visible = await listCategories(true, 1, 1);
+  assert.equal(visible.page, 1);
+  assert.equal(visible.pageSize, 1);
+  assert.equal(visible.totalItems, 2);
+
+  await deleteCategory(String(child._id));
+  await deleteCategory(String(parent._id));
+});
+
+test('archived brands are hidden from public lists and retained for references', skipOpts, async () => {
+  const brand = await createBrand({ nameBn: 'ডেমো ব্র্যান্ড', slug: 'demo-brand' });
+  await updateBrand(String(brand._id), { status: 'archived' });
+  const category = await createCategory({
+    nameBn: 'ডেমো ক্যাটাগরি',
+    slug: 'demo-category',
+  });
+  await assert.rejects(
+    createProduct({
+      categoryId: String(category._id),
+      brandId: String(brand._id),
+      slug: 'archived-brand-product',
+      nameBn: 'অপ্রকাশিত পণ্য',
+      shortDescBn: 'পরীক্ষা',
+    }),
+    { code: 'INACTIVE_BRAND' },
+  );
+  const publicBrands = await listBrands(true);
+  const adminBrands = await listBrands(false);
+  assert.equal(publicBrands.items.some((item) => item.slug === 'demo-brand'), false);
+  assert.equal(adminBrands.items.some((item) => item.slug === 'demo-brand'), true);
 });

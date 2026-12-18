@@ -36,5 +36,6 @@ Copy `.env.example` to `.env` for local values. Never commit secrets (`.env` is 
 
 - Better Auth endpoints: `/api/auth/*`; identity: `/me`, `/me/addresses`, `/admin/roles`.
 - Public catalogue reads: `/catalog/categories`, `/catalog/brands`, `/catalog/products`, `/catalog/products/:slug`.
+- Permission-gated category/brand management: `/admin/catalog/categories` and `/admin/catalog/brands` (paginated listing, create/update, guarded category delete; archive brands rather than deleting references).
 - Admin inventory: `GET /admin/inventory`, `GET /admin/inventory/low-stock`, `POST /admin/inventory/stock-in`, `POST /admin/inventory/adjustments` (permission-gated).
-- Catalogue write CRUD is not exposed yet. Stock mutations are audited transactionally; reservation/checkout flows are not implemented in this module.
+- Product/variant admin CRUD is not exposed yet. Stock mutations are audited transactionally; reservation/checkout flows are not implemented in this module.
