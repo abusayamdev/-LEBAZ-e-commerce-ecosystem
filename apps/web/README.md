@@ -23,4 +23,5 @@ Copy `.env.local.example` to `.env.local`. Only `NEXT_PUBLIC_*` variables reach 
 ## Notes
 
 - One Next.js app contains the public storefront and the protected admin dashboard (brief) — see web architecture doc.
+- Data/state rules (PROMPT-010): RSC-first for public catalogue; TanStack Query only for client-fetched server state (account/orders); Zustand only for ephemeral UI state (never authoritative cart/money); forms use React Hook Form + Zod when built (PROMPT-019+). API access goes through `src/lib/api.ts` (`apiFetch`, error envelope → `ApiError` with requestId).
 - This folder was moved, not regenerated: original scaffold files (assistant `src/app`, public assets, configs) are preserved.
