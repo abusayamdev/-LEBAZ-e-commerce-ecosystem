@@ -34,3 +34,38 @@ test('unknown route returns the standard error envelope with matching requestId'
   assert.equal(body.error.requestId, 'test-req-1');
   assert.equal(res.headers.get('x-request-id'), 'test-req-1');
 });
+
+test('CORS allows configured origins and blocks others', async () => {
+  const corsServer = createApp({ corsOrigins: ['http://localhost:3000'] }).listen(0);
+  await new Promise((resolve) => corsServer.once('listening', resolve));
+  const url = `http://127.0.0.1:${corsServer.address().port}`;
+  try {
+    // Preflight from an allowed origin exposes the auth/request headers.
+    const preflight = await fetch(`${url}/api/auth/sign-in/email`, {
+      method: 'OPTIONS',
+      headers: {
+        origin: 'http://localhost:3000',
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type, authorization',
+      },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:3000');
+    assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /authorization/);
+    assert.match(preflight.headers.get('access-control-expose-headers') ?? '', /set-auth-token/);
+
+    // Disallowed origin gets no allow-origin header (browser blocks it).
+    const blocked = await fetch(`${url}/health`, {
+      method: 'OPTIONS',
+      headers: { origin: 'http://evil.example' },
+    });
+    assert.equal(blocked.status, 204);
+    assert.equal(blocked.headers.get('access-control-allow-origin'), null);
+
+    // Simple GET from an allowed origin carries the CORS headers.
+    const get = await fetch(`${url}/health`, { headers: { origin: 'http://localhost:3000' } });
+    assert.equal(get.headers.get('access-control-allow-origin'), 'http://localhost:3000');
+  } finally {
+    await new Promise((resolve) => corsServer.close(resolve));
+  }
+});

@@ -55,7 +55,7 @@ async function main(): Promise<void> {
   const stopAllocationExpiryJob = env.MONGODB_URI
     ? await startAllocationExpiryJob()
     : async () => undefined;
-  const app = createApp({ auth });
+  const app = createApp({ auth, corsOrigins: env.corsOrigins });
   const server = app.listen(env.PORT, () => {
     console.log(
       JSON.stringify({

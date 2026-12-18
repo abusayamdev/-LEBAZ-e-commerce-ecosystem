@@ -3,6 +3,7 @@ import { toNodeHandler } from 'better-auth/node';
 
 import { getHealth } from './health';
 import type { Auth } from './lib/auth';
+import { corsMiddleware } from './middleware/cors';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { getRequestId, requestIdMiddleware } from './middleware/request-id';
 import { registerCatalogRoutes } from './modules/catalog/catalog.routes';
@@ -19,9 +20,11 @@ import { registerOrderAdminRoutes } from './modules/orders/orders-admin.routes';
  * structured request logging, /health + /ready, envelope error handling.
  * No business routes yet.
  */
-export function createApp(options: { auth?: Auth } = {}): Express {
+export function createApp(options: { auth?: Auth; corsOrigins?: string[] } = {}): Express {
   const app = express();
   app.disable('x-powered-by');
+  // CORS first so browser preflight (OPTIONS) is answered before body parsing.
+  app.use(corsMiddleware(options.corsOrigins ?? []));
   // Better Auth handler MUST be mounted before body parsing (it reads the
   // raw request stream itself) — official Express integration pattern.
   if (options.auth) {

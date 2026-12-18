@@ -155,6 +155,16 @@ test(
       body: JSON.stringify({ email: 'buyer@test.local', password: 'supersecret123' }),
     });
     assert.equal(signInRes.status, 200);
+    // Bearer transport (AD-22): sign-in exposes a fresh token that must
+    // authenticate a subsequent request without any session cookie.
+    const bearerToken = signInRes.headers.get('set-auth-token');
+    assert.ok(bearerToken, 'sign-in exposes a bearer token');
+    const meRes = await fetch(`${baseUrl}/me`, {
+      headers: { authorization: `Bearer ${bearerToken}` },
+    });
+    assert.equal(meRes.status, 200);
+    const me = await meRes.json();
+    assert.equal(me.user.role, 'super_admin');
     const cookie2 = signInRes.headers
       .getSetCookie()
       .map((c) => c.split(';')[0])
