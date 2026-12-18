@@ -31,9 +31,12 @@ function readEnvFileUri() {
 const testUri = readEnvFileUri();
 const skipOpts = testUri ? {} : { skip: 'MONGODB_URI not configured in apps/api/.env' };
 
-before(async () => {
-  if (testUri) await connectDatabase(testUri);
-}, { timeout: 120000 });
+before(
+  async () => {
+    if (testUri) await connectDatabase(testUri);
+  },
+  { timeout: 120000 },
+);
 
 after(async () => {
   if (testUri) {
@@ -46,25 +49,35 @@ test('sortedUniqueIds dedupes and sorts', () => {
   assert.deepEqual(sortedUniqueIds(['b', 'a', 'b', 'c']), ['a', 'b', 'c']);
 });
 
-test('transaction commits atomically across collections', skipOpts, async () => {
-  const db = mongoose.connection.db;
-  await withTransaction(async (session) => {
-    await db.collection('proof_a').insertOne({ n: 1 }, { session });
-    await db.collection('proof_b').insertOne({ n: 2 }, { session });
-  });
-  assert.equal(await db.collection('proof_a').countDocuments(), 1);
-  assert.equal(await db.collection('proof_b').countDocuments(), 1);
-}, { timeout: 120000 });
+test(
+  'transaction commits atomically across collections',
+  skipOpts,
+  async () => {
+    const db = mongoose.connection.db;
+    await withTransaction(async (session) => {
+      await db.collection('proof_a').insertOne({ n: 1 }, { session });
+      await db.collection('proof_b').insertOne({ n: 2 }, { session });
+    });
+    assert.equal(await db.collection('proof_a').countDocuments(), 1);
+    assert.equal(await db.collection('proof_b').countDocuments(), 1);
+  },
+  { timeout: 120000 },
+);
 
-test('transaction aborts atomically on error (no partial writes)', skipOpts, async () => {
-  const db = mongoose.connection.db;
-  await assert.rejects(
-    withTransaction(async (session) => {
-      await db.collection('proof_a').insertOne({ n: 99 }, { session });
-      throw new Error('forced abort for proof');
-    }),
-    /forced abort/,
-  );
-  assert.equal(await db.collection('proof_a').countDocuments({ n: 99 }), 0);
-  assert.equal(await db.collection('proof_a').countDocuments(), 1);
-}, { timeout: 120000 });
+test(
+  'transaction aborts atomically on error (no partial writes)',
+  skipOpts,
+  async () => {
+    const db = mongoose.connection.db;
+    await assert.rejects(
+      withTransaction(async (session) => {
+        await db.collection('proof_a').insertOne({ n: 99 }, { session });
+        throw new Error('forced abort for proof');
+      }),
+      /forced abort/,
+    );
+    assert.equal(await db.collection('proof_a').countDocuments({ n: 99 }), 0);
+    assert.equal(await db.collection('proof_a').countDocuments(), 1);
+  },
+  { timeout: 120000 },
+);

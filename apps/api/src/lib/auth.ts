@@ -1,6 +1,14 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
-import type { MongoClient } from 'mongodb';
+
+/**
+ * Minimal structural client seam. Avoids importing `mongodb` types directly:
+ * Mongoose bundles its own driver copy, and two driver type declarations
+ * conflict structurally (separate private fields) even at the same version.
+ */
+export interface MongoClientLike {
+  db: (name?: string) => unknown;
+}
 
 /**
  * Better Auth instance factory (AD-15, owner-approved 2026-12-18).
@@ -11,11 +19,36 @@ import type { MongoClient } from 'mongodb';
  * session transport) are recorded. This factory only fixes the adapter
  * wiring: mongodbAdapter(client.db(), { client }) per official docs.
  */
-export function createAuth(client: MongoClient) {
+export interface CreateAuthOptions {
+  secret?: string;
+  baseURL?: string;
+  /** Web origins allowed to call auth endpoints (browser Origin check). Server passes CORS_ORIGINS. */
+  trustedOrigins?: string[];
+  /** Email/password is the implemented mechanism (owner-directed execution, AD-15). OTP/social remain OD-07 decisions. */
+  emailAndPasswordEnabled?: boolean;
+}
+
+export function createAuth(client: MongoClientLike, options: CreateAuthOptions = {}) {
+  const { emailAndPasswordEnabled = true } = options;
   return betterAuth({
-    database: mongodbAdapter(client.db(), { client }),
-    // TODO(OD-07): enable the approved mechanism(s) here (emailAndPassword /
-    // phone OTP plugin / social providers) — do not enable by assumption.
+    database: mongodbAdapter(client.db() as never, { client: client as never }),
+    secret: options.secret,
+    baseURL: options.baseURL,
+    trustedOrigins: options.trustedOrigins,
+    emailAndPassword: { enabled: emailAndPasswordEnabled },
+    // NOTE: do NOT disable session.cookieCache — sign-up session cookies
+    // mismatch otherwise (verified empirically 2026-12-18). Role changes
+    // take effect on next sign-in / cache expiry by default.
+    user: {
+      additionalFields: {
+        // Client-settable at sign-up (input true by default); defaults keep
+        // BN-primary locale. `role` is server-managed ONLY (input: false)
+        // so clients cannot self-promote — staff assign via admin ops.
+        phone: { type: 'string', required: false, unique: true },
+        locale: { type: 'string', required: false, defaultValue: 'bn' },
+        role: { type: 'string', required: false, defaultValue: 'customer', input: false },
+      },
+    },
   });
 }
 

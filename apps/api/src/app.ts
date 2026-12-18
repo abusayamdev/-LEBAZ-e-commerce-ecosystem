@@ -1,8 +1,11 @@
 import express, { type Express } from 'express';
+import { toNodeHandler } from 'better-auth/node';
 
 import { getHealth } from './health';
+import type { Auth } from './lib/auth';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { getRequestId, requestIdMiddleware } from './middleware/request-id';
+import { registerIdentityRoutes } from './modules/identity/identity.routes';
 
 /**
  * Express app factory (no listen here — see server.ts).
@@ -10,9 +13,14 @@ import { getRequestId, requestIdMiddleware } from './middleware/request-id';
  * structured request logging, /health + /ready, envelope error handling.
  * No business routes yet.
  */
-export function createApp(): Express {
+export function createApp(options: { auth?: Auth } = {}): Express {
   const app = express();
   app.disable('x-powered-by');
+  // Better Auth handler MUST be mounted before body parsing (it reads the
+  // raw request stream itself) — official Express integration pattern.
+  if (options.auth) {
+    app.all('/api/auth/*', toNodeHandler(options.auth) as never);
+  }
   app.use(express.json());
   app.use(requestIdMiddleware);
 
@@ -43,6 +51,10 @@ export function createApp(): Express {
   app.get('/ready', (_req, res) => {
     res.json(getHealth());
   });
+
+  if (options.auth) {
+    registerIdentityRoutes(app, options.auth);
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

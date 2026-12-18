@@ -1,7 +1,9 @@
 import 'dotenv/config';
+import mongoose from 'mongoose';
 import { loadEnv } from './config/env';
 import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/db';
+import { createAuth } from './lib/auth';
 
 /**
  * Process entrypoint: load .env (dotenv, local dev only — production uses
@@ -36,7 +38,20 @@ async function main(): Promise<void> {
     );
   }
 
-  const app = createApp();
+  // Better Auth mounts only when both DB and secret are configured;
+  // otherwise the API runs health-only (auth arrives with PROMPT-013 wiring).
+  let auth: ReturnType<typeof createAuth> | undefined;
+  if (env.MONGODB_URI && env.BETTER_AUTH_SECRET) {
+    auth = createAuth(mongoose.connection.getClient(), {
+      secret: env.BETTER_AUTH_SECRET,
+      baseURL: env.BETTER_AUTH_URL ?? `http://localhost:${env.PORT}`,
+      trustedOrigins: env.corsOrigins,
+    });
+  } else {
+    console.log(JSON.stringify({ level: 'warn', message: 'auth_not_configured' }));
+  }
+
+  const app = createApp({ auth });
   const server = app.listen(env.PORT, () => {
     console.log(
       JSON.stringify({
