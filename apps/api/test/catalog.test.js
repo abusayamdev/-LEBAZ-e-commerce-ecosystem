@@ -9,10 +9,12 @@ const { BrandModel } = require('../dist/modules/catalog/brand.model.js');
 const { ProductModel } = require('../dist/modules/catalog/product.model.js');
 const { VariantModel } = require('../dist/modules/catalog/variant.model.js');
 const { InventoryModel } = require('../dist/modules/inventory/inventory.model.js');
+const { AuditLogModel } = require('../dist/modules/audit/audit-log.model.js');
 const {
   createBrand,
   createCategory,
   createProduct,
+  createVariant,
   deleteCategory,
   getPublicProductBySlug,
   listBrands,
@@ -20,6 +22,7 @@ const {
   listPublicProducts,
   updateBrand,
   updateCategory,
+  updateVariant,
 } = require('../dist/modules/catalog/catalog.service.js');
 
 function readTestUri() {
@@ -139,4 +142,64 @@ test('archived brands are hidden from public lists and retained for references',
   const adminBrands = await listBrands(false);
   assert.equal(publicBrands.items.some((item) => item.slug === 'demo-brand'), false);
   assert.equal(adminBrands.items.some((item) => item.slug === 'demo-brand'), true);
+});
+
+test('variants normalize duplicate keys and price changes write an audit record', skipOpts, async () => {
+  const category = await CategoryModel.create({
+    nameBn: 'কুর্তি',
+    slug: 'kurtis',
+    isPublished: true,
+  });
+  const product = await createProduct({
+    categoryId: String(category._id),
+    slug: 'printed-kurti',
+    nameBn: 'প্রিন্টেড কুর্তি',
+    shortDescBn: 'পরীক্ষার পণ্য',
+  });
+  const actorUserId = new mongoose.Types.ObjectId().toString();
+  const variant = await createVariant(
+    {
+      productId: String(product._id),
+      sku: 'kur-001',
+      size: 'M',
+      sizeCode: ' M ',
+      colourBn: 'নীল',
+      colourKey: 'Dark Blue',
+      pricePoisha: 150000,
+    },
+    { actorUserId, requestId: 'variant-create' },
+  );
+  assert.equal(variant.sku, 'KUR-001');
+  assert.equal(variant.sizeCode, 'm');
+  assert.equal(variant.colourKey, 'dark-blue');
+
+  await assert.rejects(
+    createVariant(
+      {
+        productId: String(product._id),
+        sku: 'kur-002',
+        size: 'Medium',
+        sizeCode: 'm',
+        colourBn: 'নীল',
+        colourKey: 'dark-blue',
+        pricePoisha: 150000,
+      },
+      { actorUserId, requestId: 'variant-duplicate' },
+    ),
+    { code: 'DUPLICATE_VARIANT' },
+  );
+
+  await updateVariant(
+    String(variant._id),
+    { pricePoisha: 175000, compareAtPoisha: 200000 },
+    { actorUserId, requestId: 'variant-price-update' },
+  );
+  const audits = await AuditLogModel.find({
+    entityType: 'variants',
+    entityId: variant._id,
+  }).sort({ createdAt: 1 }).lean();
+  assert.equal(audits.length, 2);
+  assert.equal(audits[1].action, 'catalog.variant_price_changed');
+  assert.deepEqual(audits[1].before, { pricePoisha: 150000, compareAtPoisha: null });
+  assert.deepEqual(audits[1].after, { pricePoisha: 175000, compareAtPoisha: 200000 });
 });

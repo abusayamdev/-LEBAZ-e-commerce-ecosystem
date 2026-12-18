@@ -20,7 +20,14 @@ export async function writeAudit(input: AuditInput, session: ClientSession): Pro
     value
       ? Object.fromEntries(
           Object.entries(value).filter(([key]) =>
-            ['stockOnHand', 'reservedQty', 'availableQty', 'inventoryVersion'].includes(key),
+            [
+              'stockOnHand',
+              'reservedQty',
+              'availableQty',
+              'inventoryVersion',
+              'pricePoisha',
+              'compareAtPoisha',
+            ].includes(key),
           ),
         )
       : undefined;

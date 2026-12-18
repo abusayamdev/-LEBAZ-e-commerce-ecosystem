@@ -33,17 +33,25 @@ const variantSchema = new Schema(
     colourEn: { type: String, trim: true },
     colourKey: { type: String, required: true, trim: true, set: normalizeColourKey },
     colourCode: { type: String, match: /^#[0-9A-Fa-f]{6}$/ },
-    pricePoisha: { type: Number, required: true, min: 1 },
+    pricePoisha: {
+      type: Number,
+      required: true,
+      min: 1,
+      validate: { validator: Number.isInteger, message: 'pricePoisha must be an integer' },
+    },
     compareAtPoisha: {
       type: Number,
       min: 0,
-      validate: {
-        validator(this: { pricePoisha?: number; compareAtPoisha?: number | null }) {
-          if (this.compareAtPoisha === undefined || this.compareAtPoisha === null) return true;
-          return this.pricePoisha === undefined || this.compareAtPoisha >= this.pricePoisha;
+      validate: [
+        { validator: Number.isInteger, message: 'compareAtPoisha must be an integer' },
+        {
+          validator(this: { pricePoisha?: number; compareAtPoisha?: number | null }) {
+            if (this.compareAtPoisha === undefined || this.compareAtPoisha === null) return true;
+            return this.pricePoisha === undefined || this.compareAtPoisha >= this.pricePoisha;
+          },
+          message: 'compareAtPoisha must be >= pricePoisha',
         },
-        message: 'compareAtPoisha must be >= pricePoisha',
-      },
+      ],
     },
     // Optional + omitted when unset (never explicit null) — see partial index (DB-07).
     barcode: { type: String, trim: true },

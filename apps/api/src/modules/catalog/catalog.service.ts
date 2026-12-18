@@ -1,6 +1,9 @@
 import { Types } from 'mongoose';
 
 import { HttpError } from '../../lib/http-error';
+import { withTransaction } from '../../lib/transaction';
+import { writeAudit } from '../audit/audit.service';
+import { InventoryModel } from '../inventory/inventory.model';
 import { BrandModel, type Brand } from './brand.model';
 import { CategoryModel, type Category } from './category.model';
 import { ProductModel, type Product } from './product.model';
@@ -240,7 +243,10 @@ export async function createProduct(input: Record<string, unknown>): Promise<Pro
   }
 }
 
-export async function createVariant(input: Record<string, unknown>): Promise<Variant> {
+export async function createVariant(
+  input: Record<string, unknown>,
+  audit: { actorUserId: string; requestId: string },
+): Promise<Variant> {
   const product = await ProductModel.findById(input.productId as string).lean();
   if (!product) throw new HttpError(404, 'NOT_FOUND', 'Product not found');
   if (
@@ -251,8 +257,25 @@ export async function createVariant(input: Record<string, unknown>): Promise<Var
     throw new HttpError(422, 'VALIDATION_ERROR', 'compareAtPoisha must be >= pricePoisha');
   }
   try {
-    const created = await VariantModel.create(input);
-    return created.toObject() as Variant;
+    return await withTransaction(async (session) => {
+      const [created] = await VariantModel.create([input], { session });
+      await writeAudit(
+        {
+          actorUserId: audit.actorUserId,
+          actorType: 'user',
+          action: 'catalog.variant_price_set',
+          entityType: 'variants',
+          entityId: String(created._id),
+          after: {
+            pricePoisha: Number(created.pricePoisha),
+            compareAtPoisha: created.compareAtPoisha ?? null,
+          },
+          requestId: audit.requestId,
+        },
+        session,
+      );
+      return created.toObject() as Variant;
+    });
   } catch (err) {
     if (isDuplicateKey(err)) {
       throw new HttpError(
@@ -260,6 +283,132 @@ export async function createVariant(input: Record<string, unknown>): Promise<Var
         'DUPLICATE_VARIANT',
         'SKU or size/colour combination already exists',
       );
+    }
+    throw err;
+  }
+}
+
+export async function updateProduct(
+  id: string,
+  input: Partial<{
+    categoryId: string;
+    brandId: string | null;
+    slug: string;
+    nameBn: string;
+    nameEn: string;
+    shortDescBn: string;
+    shortDescEn: string;
+    longDescBn: string;
+    longDescEn: string;
+    fabricBn: string;
+    fabricEn: string;
+    careBn: string;
+    careEn: string;
+    images: unknown[];
+    sizeChart: unknown;
+    tags: string[];
+    seoTitleBn: string;
+    seoTitleEn: string;
+    seoDescriptionBn: string;
+    seoDescriptionEn: string;
+  }>,
+): Promise<Product> {
+  const product = await ProductModel.findById(id);
+  if (!product) throw new HttpError(404, 'NOT_FOUND', 'Product not found');
+  if (input.categoryId) {
+    const category = await CategoryModel.findById(input.categoryId).lean();
+    if (!category) throw new HttpError(404, 'NOT_FOUND', 'Category not found');
+  }
+  if (input.brandId) {
+    const brand = await BrandModel.findById(input.brandId).lean();
+    if (!brand) throw new HttpError(404, 'NOT_FOUND', 'Brand not found');
+    if (brand.status !== 'active') {
+      throw new HttpError(422, 'INACTIVE_BRAND', 'Archived brands cannot be assigned to products');
+    }
+  }
+  if (input.brandId === null) product.brandId = undefined;
+  Object.assign(product, { ...input, ...(input.brandId === null ? { brandId: undefined } : {}) });
+  try {
+    await product.save();
+    return product.toObject() as Product;
+  } catch (err) {
+    if (isDuplicateKey(err)) throw new HttpError(409, 'DUPLICATE_SLUG', 'Product slug already exists');
+    throw err;
+  }
+}
+
+export async function updateVariant(
+  id: string,
+  input: Partial<{
+    size: string;
+    sizeCode: string;
+    colourBn: string;
+    colourEn: string;
+    colourKey: string;
+    colourCode: string;
+    pricePoisha: number;
+    compareAtPoisha: number | null;
+    barcode: string | null;
+    status: 'active' | 'inactive';
+    images: unknown[];
+  }>,
+  audit: { actorUserId: string; requestId: string },
+): Promise<Variant> {
+  try {
+    return await withTransaction(async (session) => {
+      const variant = await VariantModel.findById(id, null, { session });
+      if (!variant) throw new HttpError(404, 'NOT_FOUND', 'Variant not found');
+      if (
+        input.pricePoisha !== undefined &&
+        input.compareAtPoisha !== undefined &&
+        input.compareAtPoisha !== null &&
+        input.compareAtPoisha < input.pricePoisha
+      ) {
+        throw new HttpError(422, 'VALIDATION_ERROR', 'compareAtPoisha must be >= pricePoisha');
+      }
+      if (input.status === 'inactive') {
+        const inventory = await InventoryModel.findOne(
+          { variantId: variant._id },
+          null,
+          { session },
+        ).lean();
+        if (inventory && inventory.reservedQty > 0) {
+          throw new HttpError(409, 'VARIANT_RESERVED', 'Variant cannot be deactivated while stock is reserved');
+        }
+      }
+      const beforePrice = variant.pricePoisha;
+      const beforeCompareAt = variant.compareAtPoisha ?? null;
+      if (input.barcode === null) variant.barcode = undefined;
+      Object.assign(variant, {
+        ...input,
+        ...(input.barcode === null ? { barcode: undefined } : {}),
+      });
+      await variant.save({ session });
+      const priceChanged =
+        beforePrice !== variant.pricePoisha || beforeCompareAt !== (variant.compareAtPoisha ?? null);
+      if (priceChanged) {
+        await writeAudit(
+          {
+            actorUserId: audit.actorUserId,
+            actorType: 'user',
+            action: 'catalog.variant_price_changed',
+            entityType: 'variants',
+            entityId: String(variant._id),
+            before: { pricePoisha: beforePrice, compareAtPoisha: beforeCompareAt },
+            after: {
+              pricePoisha: variant.pricePoisha,
+              compareAtPoisha: variant.compareAtPoisha ?? null,
+            },
+            requestId: audit.requestId,
+          },
+          session,
+        );
+      }
+      return variant.toObject() as Variant;
+    });
+  } catch (err) {
+    if (isDuplicateKey(err)) {
+      throw new HttpError(409, 'DUPLICATE_VARIANT', 'SKU, barcode or size/colour combination already exists');
     }
     throw err;
   }
@@ -285,6 +434,14 @@ export async function publishProduct(id: string): Promise<Product> {
     { new: true },
   ).lean();
   return updated as Product;
+}
+
+export async function archiveProduct(id: string): Promise<Product> {
+  const product = await ProductModel.findById(id);
+  if (!product) throw new HttpError(404, 'NOT_FOUND', 'Product not found');
+  product.status = 'archived';
+  await product.save();
+  return product.toObject() as Product;
 }
 
 export interface PublicProductQuery {
