@@ -110,6 +110,8 @@ export const dictionaries = {
     adminDashboard: 'অ্যাডমিন ড্যাশবোর্ড',
     adminDashboardBody: 'অ্যাডমিন প্যানেল ধাপে ধাপে যুক্ত হচ্ছে।',
     backToStore: 'স্টোরে ফিরে যান',
+    showPassword: 'পাসওয়ার্ড দেখান',
+    hidePassword: 'পাসওয়ার্ড লুকান',
   },
   en: {
     siteName: 'LEBAZ',
@@ -209,6 +211,8 @@ export const dictionaries = {
     adminDashboard: 'Admin dashboard',
     adminDashboardBody: 'The admin panel is being added step by step.',
     backToStore: 'Back to store',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
   },
 } as const;
 

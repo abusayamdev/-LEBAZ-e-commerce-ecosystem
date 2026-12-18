@@ -9,6 +9,7 @@ import { DEFAULT_LOCALE, getDictionary } from '@/lib/strings';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AuthCard } from './auth-card';
+import { PasswordField } from './password-field';
 
 const BD_PHONE = /^\+8801[3-9]\d{8}$/;
 
@@ -104,10 +105,9 @@ export function SignUpForm() {
           onChange={setPhone}
           placeholder={dict.phonePlaceholder}
         />
-        <Field
+        <PasswordField
           id="sign-up-password"
           label={dict.password}
-          type="password"
           autoComplete="new-password"
           value={password}
           onChange={setPassword}
