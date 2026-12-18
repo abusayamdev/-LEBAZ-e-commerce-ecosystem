@@ -117,6 +117,9 @@
 | Document | Purpose |
 |---|---|
 | [`ROADMAP.md`](11-project-management/ROADMAP.md) | Phased roadmap (technical, authoritative) |
+| [`BACKEND-LEARNING-ROADMAP.md`](11-project-management/BACKEND-LEARNING-ROADMAP.md) | Owner's self-reported backend learning areas and step-by-step practice plan (personal learning aid; not product approval) |
+| [`STOREFRONT-UX-REFERENCE.md`](11-project-management/STOREFRONT-UX-REFERENCE.md) | AliExpress-style generic shopping UX reference for LEBAZ's confirmed single-seller store |
+| [`FUTURE-MARKETPLACE-DISCOVERY.md`](11-project-management/FUTURE-MARKETPLACE-DISCOVERY.md) | Future multi-seller discovery questions (OPEN; no effect on current single-seller scope) |
 | [`17-future-scalability-and-roadmap.md`](11-project-management/17-future-scalability-and-roadmap.md) | Discovery baseline: scalability |
 | [`DECISIONS.md`](11-project-management/DECISIONS.md) | Decisions register AD/PD/OQ + approval log |
 | [`18-open-questions-decisions.md`](11-project-management/18-open-questions-decisions.md) | Discovery: full OQ list (source of truth for question text) |
