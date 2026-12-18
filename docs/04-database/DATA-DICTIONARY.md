@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | DATA-DICTIONARY.md |
-| Version | 0.2 (2026-12-18) — complete redesign for review; supersedes v0.1 field lists where they conflict |
+| Version | **0.3-draft (2026-12-18, PROMPT-002 revision — FOR OWNER APPROVAL, NOT FROZEN)** — DB-01…DB-05 fixes + DB-06/07/08/15/16 design revisions written in; supersedes v0.2 where they conflict. Re-audit is PROMPT-003 |
 | Companion | [`DATABASE-DESIGN.md`](DATABASE-DESIGN.md) · [`ERD.md`](ERD.md) |
 | Status | **PROPOSED for owner review. No schema is frozen; no Mongoose models are implemented yet** (implementation starts only after explicit approval) |
 | Owner-preferred inputs reflected | P-2 checkout reservation+TTL, P-3 hybrid confirmation, P-4 no `partially_paid` in V1, P-5 Bengali-primary/English-secondary with fallback, P-6 replica-set transactions — all still PROPOSED |
@@ -21,6 +21,8 @@
 | Soft delete | Catalogue/user documents use `deletedAt` (nullable) / archived status; hard delete only when unreferenced. Order snapshots are never rewritten |
 | Optimistic concurrency | `inventoryVersion` on inventories; Mongoose `__v` not relied on for business logic |
 | References | `ObjectId` refs unless a field says embedded (see ERD §Embedded vs References) |
+| Optional uniques (DB-07) | **Omit unset optional-unique fields** (never store explicit `null`) **and/or** partial-unique indexes with `filterExpression: {field: {$exists:true, $ne:null}}`. Applies to: users.email, variants.barcode, carts.userId/guestTokenHash, inventory_movements.movementKey, payments gatewayTxnId, orders.guestTokenHash |
+| Snapshot mutability (DB-05) | Order **snapshot fields are immutable-after-create** (no update path). Sole exception: operational `allocationStatus` fields (order + item) mutate **only** via CAS-guarded allocation transitions in the same transaction as inventory counters |
 | Validation timing | Required/enum/range/pattern rules below are Mongoose-schema-level (PROPOSED); cross-document rules (totals equation, allocation guards) are transaction/service-level |
 
 **Glossary:** SPU=Product parent · Variant/SKU=purchasable size×colour unit · Poisha=BDT minor unit · COD=Cash on Delivery · RTO=Return-to-origin · Allocation=checkout inventory hold on an order item · Snapshot=immutable copy at purchase time.
@@ -159,14 +161,16 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `colourBn` | string | ✅ | — | Controlled colour names (†OQ-07) |
 | `colourEn` | string? | ❌ | null | Fallback BN |
 | `colourCode` | string? | ❌ | null | `^#[0-9A-Fa-f]{6}$` if present (swatch display) |
+| `sizeCode` | string | ✅ | — | **Normalized canonical code** from per-category size scale (DB-06; e.g. `xs/s/m/l/xl`, `28/30/32`, `42-eu`, `free`); trimmed+lowercased by setter; values owned by catalogue config (OD-10) |
+| `colourKey` | string | ✅ | — | **Normalized colour slug** (slugs pattern; setter trim+lowercase) — display text stays in `colourBn/En` |
 | `pricePoisha` | int | ✅ | — | ≥ 1 (zero-price needs explicit policy — OPEN) |
 | `compareAtPoisha` | int? | ❌ | null | If present ≥ `pricePoisha` (sale honesty rule, service) |
 | `barcode` | string? | ❌ | null | **Unique sparse**; only if scanning adopted (†OQ-12) |
 | `status` | enum | ✅ | `active` | `active/inactive` |
 | `images[]` | embedded | ✅ | `[]` | Variant overrides (colour photos); empty = inherit product images |
 
-**Indexes:** `sku` unique · `barcode` unique sparse · compound unique `{productId, size, colourBn}` (duplicate-variant guard, PROPOSED) · `productId+status`.
-**Business rules:** variant is the price/stock-bearing unit; stock lives in `inventories` (1:1), prices here; size/colour vocabularies are data/config, not code enums (fashion varies by category).
+**Indexes:** `sku` unique · `barcode` partial-unique (exists+non-null, DB-07) · compound unique `{productId, sizeCode, colourKey}` (duplicate-variant guard on **normalized** keys, DB-06) · `productId+status`.
+**Business rules:** variant is the price/stock-bearing unit; stock lives in `inventories` (1:1), prices here; size/colour vocabularies are data/config, not code enums (fashion varies by category); `sku` immutable after creation; deactivation blocked while `reservedQty > 0` (DB-18, service guard).
 
 ## 10. inventories
 
@@ -182,7 +186,7 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `lastCountAt` | date? | ❌ | null | Last stocktake |
 
 **Derived (never stored):** `availableQty = stockOnHand − reservedQty`, computed server-side.
-**Business rules:** checkout reserve/commit/release/expire and dispatch/return flows mutate counters **only** inside transactions with a same-transaction movement ledger entry; manual adjustments require reason + audit.
+**Business rules:** checkout reserve/commit/release/expire and dispatch/return flows mutate counters **only** inside transactions with a same-transaction movement ledger entry; manual adjustments require reason + audit **and** must keep `stockOnHand ≥ reservedQty` post-adjustment (DB-08 guard — release allocations first if a downward correction needs it); post-commit cancel/reject releases exactly once (`Committed → Released`, DB-08).
 
 ## 11. inventory_movements (append-only ledger)
 
@@ -194,10 +198,11 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `qtyDelta` | int | ✅ | `0` | Change to `stockOnHand`; sign fixed per type (below) |
 | `reservedDelta` | int | ✅ | `0` | Change to `reservedQty`; sign fixed per type |
 | `orderId` | ObjectId→orders? | ❌ | null | For reserve/commit/release/expire/dispatch |
+| `orderLineId` | ObjectId? | ❌ | null | Stable `orders.items[].lineId` for allocation movements (DB-05) |
 | `returnId` | ObjectId→returns? | ❌ | null | For `return_in` |
 | `actorUserId` | ObjectId→users? | ❌ | null | Null = system/job |
 | `reason` | string? | ❌ | null | **Required for `adjustment`/`write_off`** (service) |
-| `movementKey` | string? | ❌ | null | Idempotent transition key (e.g. `{orderId}:{variantId}:{type}`); **unique sparse** |
+| `movementKey` | string? | ❌ | null | Idempotent transition key, deterministic per transition attempt: `{orderId}:{lineId}:{type}` (+ `:{sequence}` for legitimately repeatable types like `return_in`); **partial-unique** (exists+non-null, DB-07) |
 
 **Sign rules (service-enforced):** `reserve`: reservedDelta=+qty, qtyDelta=0 · `commit`: 0/0 (allocation state changes, counters unchanged — units stay in `reservedQty` until dispatch) · `release/expire`: reservedDelta=−qty · `dispatch_out`: qtyDelta=−qty, reservedDelta=−qty · `stock_in/return_in`: qtyDelta=+qty · `quarantine_out/write_off`: qtyDelta=−qty · `adjustment`: qtyDelta=±qty with reason.
 **Indexes:** `movementKey` unique sparse · `variantId+createdAt` · `orderId`.
@@ -254,6 +259,8 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `customerSnapshot` | embedded | ✅ | — | `{name, phoneE164}` immutable |
 | `shippingAddressSnapshot` | embedded | ✅ | — | `{recipientName, phone, divisionBn/En, districtBn/En, upazilaBn/En, addressDetail, zoneCode}` immutable |
 | `items[]` | embedded | ✅ | — | Snapshot lines, min 1 (below) |
+| `items[].lineId` | ObjectId | ✅ | generated | **Stable immutable line identity** generated at placement (DB-05) — returns/reviews/movements reference this, never array index |
+| `allocationStatus` (order) | enum | ✅ | `reserved` | **Order-level claim surface for the expiry job (DB-01):** `reserved / committed / released / expired` — mirrored atomically with item statuses in the same transaction; expiry job claims on this field only (never on fulfilmentStatus) |
 | `items[].productId` / `variantId` | ObjectId? | ❌ | null | Provenance refs (nullable after archival); **snapshot strings below are authoritative** |
 | `items[].sku` | string | ✅ | — | Snapshot |
 | `items[].productNameBn/En` | string / string? | ✅/❌ | — | Snapshot (BN primary) |
@@ -261,11 +268,12 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `items[].unitPricePoisha` | int | ✅ | — | ≥ 0 snapshot (service: > 0 per variant rule) |
 | `items[].qty` | int | ✅ | — | ≥ 1 |
 | `items[].lineTotalPoisha` | int | ✅ | — | = unitPrice × qty (service-computed) |
-| `items[].allocationStatus` | enum | ✅ | `reserved` | `reserved / committed / released / expired / dispatched / returned` — transitions CAS-guarded (P-2) |
+| `items[].allocationStatus` | enum | ✅ | `reserved` | `reserved / committed / released / expired / dispatched / returned` — **operational mutable exception to snapshot immutability** (DB-05): transitions only via CAS-guarded allocation service, atomically with order-level `allocationStatus` + counters + ledger |
 | `subtotalPoisha` | int | ✅ | — | = Σ line totals |
 | `discountPoisha` | int | ✅ | `0` | 0 ≤ discount ≤ subtotal |
-| `deliveryChargePoisha` | int | ✅ | — | ≥ 0; zone-derived, snapshotted |
-| `totalPoisha` | int | ✅ | — | = subtotal − discount + delivery (service invariant) |
+| `deliveryChargePoisha` | int | ✅ | — | ≥ 0; zone-derived gross charge, snapshotted |
+| `shippingDiscountPoisha` | int | ✅ | `0` | 0 ≤ shippingDiscount ≤ deliveryChargePoisha. **DB-02 proposed representation (pending OD-06 approval):** free-shipping value lives here so gross charge stays visible; alternative (delivery stored as 0) must not be mixed in |
+| `totalPoisha` | int | ✅ | — | = subtotal − discount − shippingDiscount + deliveryCharge (service invariant; percent-discount rounding mode TODO(OD-06) — never float) |
 | `couponId` | ObjectId→coupons? | ❌ | null | + `couponSnapshot {code,type,value}` embedded? |
 | `paymentMethod` | enum | ✅ | — | `cod / prepaid` (†OQ-17) |
 | `paymentStatus` | enum | ✅ | `cod_due`/`unpaid` by method | V1 enum in §23 — **no `partially_paid`** |
@@ -278,8 +286,8 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `sourceChannel` | enum | ✅ | `web` | `web / app / admin / phone` |
 | `placedAt` | date | ✅ | now | Business timestamps displayed in Asia/Dhaka |
 
-**Indexes:** `orderNumber` unique · `idempotencyKey` unique · `userId+createdAt` · `customerSnapshot.phoneE164` (admin/guest lookup — PII-indexed, access-controlled) · `fulfilmentStatus+createdAt` (ops queues) · `paymentStatus+createdAt` (reconciliation) · `reviewState+createdAt` · `{reservationExpiresAt, fulfilmentStatus}` partial (expiry job).
-**Business rules:** snapshots immutable after creation (no update path); totals server-computed only; allocation transitions atomic with inventory counters+ledger; **never confirm a paid order without committed allocation** (P-2); history preserved through product/user archival (snapshots carry display truth).
+**Indexes:** `orderNumber` unique · `idempotencyKey` unique (actor-scoping per DB-10 to be finalized at freeze) · `userId+createdAt` · `customerSnapshot.phoneE164` (admin/guest lookup — PII-indexed, access-controlled) · `fulfilmentStatus+createdAt` (ops queues) · `paymentStatus+createdAt` (reconciliation) · `reviewState+createdAt` · `{allocationStatus, reservationExpiresAt}` compound (**expiry-job claim surface, DB-01** — partial `allocationStatus=reserved` optional optimisation, never keyed on fulfilmentStatus).
+**Business rules:** snapshot fields immutable after creation (no update path; `allocationStatus` operational exception per DB-05); totals server-computed only; allocation transitions atomic with inventory counters+ledger; **never confirm a paid order without committed allocation** (B6/AD-13 APPROVED — includes post-expiry `paid_but_unallocated` resolution: admin contact, then new atomic reservation before confirming if accepted); history preserved through product/user archival (snapshots carry display truth).
 
 ## 16. payments (ledger)
 
@@ -301,7 +309,7 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `authorizedBy` | ObjectId→users? | ❌ | null | Refund/manual maker-checker actor (†OQ-44 limit OPEN) |
 | `rawWebhookRef` | string? | ❌ | null | Secured audit reference — **never raw card data; PAN/CVV fields do not exist** |
 
-**Indexes:** `idempotencyKey` unique · `{provider, gatewayTxnId}` unique sparse · `orderId+createdAt` · `status+createdAt` · partial-unique `{orderId}` where `kind=charge AND status=succeeded` (V1: one successful charge per order — enforces no-partial-payments structurally, PROPOSED).
+**Indexes:** `idempotencyKey` unique · `{provider, gatewayTxnId}` unique sparse · `orderId+createdAt` · `status+createdAt` · partial-unique `{orderId}` where `kind=charge AND status IN (succeeded, refunded, partially_refunded)` (**DB-03 fix:** terminal-success family — a refunded charge keeps occupying the slot, so no second successful charge can be created on the same order/payment cycle; re-payment after refund needs a new cycle per freeze design).
 **Business rules:** append-only corrections (new entries, never overwrite); webhook-verified transitions only; amount/currency/reference verified before any state change; refunds reference their charge.
 
 ## 17. shipments
@@ -398,13 +406,13 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `actorType` | enum | ✅ | — | `user / system / job / provider_webhook` |
 | `action` | string | ✅ | — | e.g. `order.status_changed`, `inventory.adjusted`, `payment.refunded` |
 | `entityType` / `entityId` | string / ObjectId | ✅ | — | Target collection + id |
-| `before` / `after` | Mixed? | ❌ | null | Sensitive-field redaction before write (service rule) |
+| `before` / `after` | Mixed? | ❌ | null | **Allowlist-only fields per entity type (DB-04 normative):** e.g. status/price/stock/role fields. **Blocklist — never store:** `passwordHash`, `refreshTokenHash`, `authProviders[].subject`, any `*Token*`, `rawWebhookRef`/secrets, full phone/address (store masked or hashed refs) |
 | `reason` | string? | ❌ | null | Required for price/stock/refund/permission changes (service) |
 | `requestId` | string | ✅ | — | Correlation with logs |
 | `ipAddress` | string? | ❌ | null | Optional, minimised |
 
 **Indexes:** `{entityType, entityId, createdAt}` · `{actorUserId, createdAt}` · `{action, createdAt}`.
-**Business rules:** immutable to normal admin roles (no update/delete paths); written in the same transaction as the change they audit where feasible.
+**Business rules:** immutable to normal admin roles (no update/delete paths); written in the same transaction as the change they audit where feasible; redaction allowlist/blocklist above is normative — fixtures must assert secrets/PII never appear (DB-04).
 
 ## 23. Supporting collections (retained from prior design, not in the 21 above)
 
@@ -412,16 +420,16 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 |---|---|
 | `area_refs` | BD geography reference: `{level: division/district/upazila, parentId, nameBn(req), nameEn?, zoneCode?}` — dataset source OPEN (OQ-11); addresses snapshot names from here |
 | `delivery_zones` | `{code(unique), nameBn/En, chargePoisha, freeAbovePoisha?, etaBn/En?, isServiceable}` — values OPEN (OQ-20/21) |
-| `returns` | `{orderId, items:[{orderItemIndex, qty, reason}], photos[], status, inspectionOutcome?, refundPaymentId?, costs{returnShippingPoisha, payer}, requestedBy, closedAt}` — policy OPEN (OQ-29) |
+| `returns` | `{orderId, items:[{lineId, qty, reason}], photos[], status, inspectionOutcome?, outcomeMovementIds[], exchangeOrderId?, refundPaymentId?, costs{returnShippingPoisha, payer}, requestedBy, closedAt}` — lines reference stable `lineId` (DB-05/DB-16); policy OPEN (OQ-29) |
 
 ## 24. Enum summary (PROPOSED)
 
 | Field | Values |
 |---|---|
-| `fulfilmentStatus` | `pending_confirmation, confirmed, processing, dispatched, delivered, delivery_failed, returned, return_requested, cancelled, completed` |
+| `fulfilmentStatus` | `pending_confirmation, paid_but_unallocated, confirmed, processing, dispatched, delivered, delivery_failed, returned, return_requested, cancelled, completed` (`paid_but_unallocated` per B6/AD-13) |
 | `paymentStatus` | `unpaid, pending, paid, cod_due, cod_collected, failed, refund_pending, refunded` — **no `partially_paid` in V1** (P-4) |
 | `reviewState` (order) | `none, pending_review, cleared, rejected` (P-3) |
-| `allocationStatus` (order item) | `reserved, committed, released, expired, dispatched, returned` (P-2) |
+| `allocationStatus` (order + item) | order: `reserved, committed, released, expired` (claim surface, DB-01) · item: `reserved, committed, released, expired, dispatched, returned` (P-2) |
 | `product.status` / `variant.status` | `draft/published/archived` · `active/inactive` |
 | `payment.kind/status` | `charge/refund/adjustment` · per-kind sets in §16 |
 | `return.status` | `requested, approved, rejected, pickup_pending, received, inspected, exchange_dispatched, closed` |

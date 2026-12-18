@@ -16,7 +16,7 @@
 5. **Audit as data**: separate audit-log collection for sensitive mutations.
 6. **Indexes from query patterns**, reviewed against real usage; avoid unbounded arrays in hot documents (future sharding friendliness, discovery `17`).
 
-## 2. Collection map (PROPOSED)
+## 2. Collection map (SUPERSEDED historical v0.1 — authoritative map is ERD.md + DATA-DICTIONARY.md v0.3-draft)
 
 ```mermaid
 erDiagram

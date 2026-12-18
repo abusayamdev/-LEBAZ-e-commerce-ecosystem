@@ -11,11 +11,11 @@
 
 | ID | Sev | Finding | Tracking status | Owner approval needed? |
 |---|---|---|---|---|
-| DB-01 | 🔴 CRITICAL | Expiry claim surface (order-level `allocationStatus`) missing in schema docs | **UNRESOLVED** — design fix specified in review §3; schema docs not yet revised | Yes — approve schema revision (technical fix, owner sign-off at freeze) |
-| DB-02 | 🔴 CRITICAL | Percent rounding + free-shipping representation undefined | **UNRESOLVED** — Q1 open | **Yes — money policy (Q1)** |
-| DB-03 | 🔴 CRITICAL | Succeeded-charge guard frees after refund | **UNRESOLVED** — review §4 fix specified | Yes — approve guard redesign at freeze |
-| DB-04 | 🔴 CRITICAL | Audit redaction allowlist/blocklist undefined | **UNRESOLVED** | Yes — approve redaction policy (security) |
-| DB-05 | 🔴 CRITICAL | Snapshot mutability carve-out + stable `lineId` missing | **UNRESOLVED** | Yes — approve schema revision |
+| DB-01 | 🔴 CRITICAL | Expiry claim surface (order-level `allocationStatus`) missing in schema docs | **REVISED-IN-DRAFT (v0.3)** — order-level claim surface + allocation-keyed index written into Data Dictionary §15/§24 + ERD §4; pending re-audit (PROMPT-003) | Yes — approve schema revision (technical fix, owner sign-off at freeze) |
+| DB-02 | 🔴 CRITICAL | Percent rounding + free-shipping representation undefined | **PARTIALLY REVISED** — `shippingDiscountPoisha` seam + equation written in (Data Dictionary §15) as PROPOSED; rounding mode itself still **OPEN (Q1/OD-06)** | **Yes — money policy (Q1)** |
+| DB-03 | 🔴 CRITICAL | Succeeded-charge guard frees after refund | **REVISED-IN-DRAFT (v0.3)** — terminal-state filter written into Data Dictionary §16; pending re-audit | Yes — approve guard redesign at freeze |
+| DB-04 | 🔴 CRITICAL | Audit redaction allowlist/blocklist undefined | **REVISED-IN-DRAFT (v0.3)** — normative allowlist/blocklist written into Data Dictionary §22; pending re-audit | Yes — approve redaction policy (security) |
+| DB-05 | 🔴 CRITICAL | Snapshot mutability carve-out + stable `lineId` missing | **REVISED-IN-DRAFT (v0.3)** — carve-out in §1 conventions + `lineId` on items/returns/reviews refs; pending re-audit | Yes — approve schema revision |
 | DB-06 | 🟠 HIGH | Size/colour normalization (`sizeCode`/`colourKey`) | UNRESOLVED | Yes — approve model + supply vocabularies (Q7/B-6) |
 | DB-07 | 🟠 HIGH | Sparse-unique + explicit-null convention | UNRESOLVED | Technical convention — approve at freeze |
 | DB-08 | 🟠 HIGH | Adjustment guard + Committed→release path | UNRESOLVED (B4 approval covers prepaid release rules; diagram/schema not yet revised) | Yes — approve schema/doc revision |

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | ERD.md |
-| Version | 0.1 (2026-12-18) — **PROPOSED for owner review; not frozen, no models implemented** |
+| Version | **0.2-draft (2026-12-18, PROMPT-002 revision — FOR OWNER APPROVAL, NOT FROZEN)** — DB-01…DB-05 fixes written in (allocation claim surface, lineId, terminal-state charge guard, audit redaction); re-audit is PROMPT-003 |
 | Companion | [`DATA-DICTIONARY.md`](DATA-DICTIONARY.md) (field-level detail) · [`DATABASE-DESIGN.md`](DATABASE-DESIGN.md) |
 | Database | MongoDB via Mongoose (APPROVED stack); replica-set transactions PROPOSED requirement (P-6) |
 
@@ -88,7 +88,7 @@ Supporting collections `area_refs`, `delivery_zones`, `returns` are shown where 
 | Referential integrity | No DB foreign keys in MongoDB — enforced by service layer + unique indexes; refs to archived catalogue docs remain valid for provenance while snapshots carry display truth |
 | Uniqueness | Unique indexes per Data Dictionary (SKU, slug, phone, order number, idempotency keys, gateway txn) — including partial-unique guards (one default address, one succeeded charge/order, one active cart) |
 | Validation | Schema-level: required/enum/range/pattern; service-level: totals equation, availability ≥ 0, publish gates, blocked-user rules, area chains |
-| Query-critical indexes | Ops queues (fulfilment/review/payment status + created), expiry scan (`reservationExpiresAt`), reconciliation (`status+createdAt`, settlement refs), catalogue browse (`categoryId+status`) |
+| Query-critical indexes | Ops queues (fulfilment/review/payment status + created), expiry scan (**order-level `{allocationStatus, reservationExpiresAt}` claim surface — DB-01**), reconciliation (`status+createdAt`, settlement refs), catalogue browse (`categoryId+status`) |
 | History preservation | Order/payment/movement/audit documents are never hard-deleted in V1 design; catalogue/user archival uses status/`deletedAt`; snapshots render history independently |
 | Money | Integer poisha everywhere; totals equations validated in the placement transaction; floats forbidden for money fields |
 | Environments | Separate dev/staging/prod databases; **dev/staging also replica-set-capable** so transaction tests are faithful (PROPOSED) |
