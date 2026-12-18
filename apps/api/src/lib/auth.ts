@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
+import { bearer } from 'better-auth/plugins/bearer';
 
 /**
  * Minimal structural client seam. Avoids importing `mongodb` types directly:
@@ -36,15 +37,20 @@ export function createAuth(client: MongoClientLike, options: CreateAuthOptions =
     baseURL: options.baseURL,
     trustedOrigins: options.trustedOrigins,
     emailAndPassword: { enabled: emailAndPasswordEnabled },
+    // Bearer transport (AD-22): converts an Authorization: Bearer token into
+    // the request session cookie and exposes the fresh session token via the
+    // `set-auth-token` response header so the web client can persist it in
+    // localStorage. Cookie-based sign-up/session flows still work alongside it.
+    plugins: [bearer()],
     // NOTE: do NOT disable session.cookieCache — sign-up session cookies
     // mismatch otherwise (verified empirically 2026-12-18). Role changes
     // take effect on next sign-in / cache expiry by default.
     user: {
       additionalFields: {
-        // Client-settable at sign-up (input true by default); defaults keep
-        // BN-primary locale. `role` is server-managed ONLY (input: false)
-        // so clients cannot self-promote — staff assign via admin ops.
-        phone: { type: 'string', required: false, unique: true },
+        // Client-settable at sign-up (AD-22: phone is required contact data).
+        // `role` is server-managed ONLY (input: false) so clients cannot
+        // self-promote — staff assign via admin ops.
+        phone: { type: 'string', required: true, unique: true },
         locale: { type: 'string', required: false, defaultValue: 'bn' },
         role: { type: 'string', required: false, defaultValue: 'customer', input: false },
       },

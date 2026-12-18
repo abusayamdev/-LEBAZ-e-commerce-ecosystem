@@ -12,7 +12,7 @@
 
 | Topic | Rule |
 |---|---|
-| Auth | Bearer access token for customer/admin APIs; refresh flow — exact mechanism †OQ-08. Guest tracking uses a dedicated credential †OQ-09 |
+| Auth | V1 email/password sign-in (AD-22); signup requires name/email/phone/password; web sends a Better Auth Bearer session token. Refresh/token lifecycle remains OPEN (†OQ-08). Guest tracking uses a dedicated credential †OQ-09. This outline is not a frozen OpenAPI contract. |
 | Errors | Single envelope: `{ error: { code, message, requestId } }`; validation errors list field problems. HTTP semantics: 400 validation, 401 unauthenticated, 403 forbidden, 404, 409 conflict (stock/idempotency), 422 business-rule, 429 rate-limited |
 | Idempotency | `Idempotency-Key` header on order creation & payment initiation; gateway webhooks deduplicated server-side |
 | Money | All amounts integer poisha + `currency:'BDT'` where ambiguous; never floats |

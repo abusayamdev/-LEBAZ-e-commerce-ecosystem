@@ -53,6 +53,8 @@ Unified customer + staff accounts (supersedes v0.1 separate customers/admins —
 **Relationships:** 1 user → many addresses/sessions/carts(1 active)/wishlists(1)/orders/reviews/notifications; role many-to-1.
 **Business rules:** phone is the identity anchor (auth mechanism itself OPEN OQ-08); blocking requires reason + audit; PII minimisation per OQ-11.
 
+> **AD-22 reconciliation note (2026-12-18, still draft):** V1 auth now uses email/password login with required signup phone (AD-22). This draft still models `email` optional and `phoneE164` as the primary anchor, and `passwordHash`/`authProviders[]` describe a provider-neutral design. Better Auth owns credential storage via its own adapter collection. The draft users schema and the Better Auth session/adapter representation must be reconciled in the schema revision and re-audited before this dictionary is frozen — not silently merged here.
+
 ## 3. sessions
 
 Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ-08) — this collection stores **hashes only**.
