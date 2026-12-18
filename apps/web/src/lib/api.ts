@@ -30,14 +30,34 @@ interface ApiErrorBody {
 
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000';
 
-export async function apiFetch<T>(path: string, init: RequestInit = {}, locale = 'bn'): Promise<T> {
+export interface ApiFetchOptions extends Omit<RequestInit, 'next'> {
+  /**
+   * Next.js fetch cache control (Server Components only; ignored on client).
+   * Catalogue/public GETs: pass `{ next: { revalidate: 60 } }` to cache.
+   * Default for everything else is `no-store` — money, cart, order, payment
+   * and auth calls must NEVER be cached (see WEB-ARCHITECTURE caching rules).
+   */
+  next?: { revalidate?: number | false; tags?: string[] };
+  cache?: RequestCache;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  init: ApiFetchOptions = {},
+  locale = 'bn',
+): Promise<T> {
+  const { next, cache, ...fetchInit } = init;
+  const requestInit: RequestInit = { ...fetchInit, cache: cache ?? 'no-store' };
+  if (next) {
+    (requestInit as RequestInit & { next?: ApiFetchOptions['next'] }).next = next;
+  }
   const headers = new Headers(init.headers);
   headers.set('x-locale', locale);
   if (init.body && !headers.has('content-type')) {
     headers.set('content-type', 'application/json');
   }
 
-  const res = await fetch(`${baseUrl}${path}`, { ...init, headers });
+  const res = await fetch(`${baseUrl}${path}`, { ...requestInit, headers });
   const requestId = res.headers.get('x-request-id') ?? 'unknown';
 
   if (!res.ok) {
