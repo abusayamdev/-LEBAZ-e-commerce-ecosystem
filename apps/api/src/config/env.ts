@@ -13,6 +13,10 @@ const envSchema = z.object({
   MONGODB_URI: z.string().min(1).optional(),
   // Comma-separated browser origins for CORS (comma list in env).
   CORS_ORIGINS: z.string().optional(),
+  // Better Auth (AD-15). Secret required (>=32 chars) once auth endpoints are
+  // mounted (PROMPT-013); optional in scaffold so health-only runs still boot.
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  BETTER_AUTH_URL: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof envSchema> & { corsOrigins: string[] };

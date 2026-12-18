@@ -14,7 +14,8 @@
 | MongoDB + Mongoose | Database/ODM | **APPROVED stack** — not yet installed/connected (schema unfrozen) |
 | REST API, versioned `/api/v1` | Client contract | PROPOSED (PD-02/OQ-49) |
 | Modular monolith | Architecture | PROPOSED (PD-01) |
-| Zod | Runtime request/response validation; candidate source for OpenAPI generation | Owner-specified PROPOSED — **not installed yet** |
+| Zod | Runtime request/response validation; candidate source for OpenAPI generation | Owner-specified PROPOSED — **installed** (PROMPT-008) |
+| Better Auth + `@better-auth/mongo-adapter` | Authentication (MongoDB adapter on Mongoose-managed client) | **APPROVED technology (AD-15, 2026-12-18)** — factory scaffold installed (`src/lib/auth.ts`), endpoints mount in PROMPT-013; mechanism sub-decisions OPEN (OD-07) |
 
 ## 2. Website + Admin (`apps/web`)
 
