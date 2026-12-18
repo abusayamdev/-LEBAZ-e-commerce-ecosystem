@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from 'next/cache';
 
-import { apiFetch } from './api';
+import { ApiError, apiFetch } from './api';
 import { DEFAULT_LOCALE, type Locale } from './strings';
 
 /** Minimal category shape the storefront header needs (server-projected). */
@@ -56,9 +56,16 @@ interface ApiProductImage {
 }
 
 interface ApiVariant {
+  id?: string;
+  size?: string;
+  sizeCode?: string;
+  colourBn?: string;
+  colourEn?: string;
+  colourCode?: string;
   pricePoisha?: number;
   compareAtPoisha?: number | null;
   isAvailable?: boolean;
+  images?: ApiProductImage[];
 }
 
 interface ApiProduct {
@@ -68,7 +75,25 @@ interface ApiProduct {
   slug?: string;
   nameBn?: string;
   nameEn?: string;
+  shortDescBn?: string;
+  shortDescEn?: string;
+  longDescBn?: string;
+  longDescEn?: string;
+  fabricBn?: string;
+  fabricEn?: string;
+  careBn?: string;
+  careEn?: string;
   images?: ApiProductImage[];
+  sizeChart?: {
+    unit?: 'cm' | 'inch';
+    rows?: Array<{
+      sizeCode?: string;
+      labelBn?: string;
+      labelEn?: string;
+      valueBn?: string;
+      valueEn?: string;
+    }>;
+  };
   variants?: ApiVariant[];
 }
 
@@ -149,6 +174,34 @@ export interface PublishedCategory {
   id: string;
   slug: string;
   name: string;
+}
+
+export interface ProductDetail {
+  id: string;
+  slug: string;
+  name: string;
+  shortDescription: string;
+  longDescription?: string;
+  fabric?: string;
+  care?: string;
+  categoryName?: string;
+  categorySlug?: string;
+  images: Array<{ url: string; alt: string }>;
+  variants: Array<{
+    id: string;
+    size: string;
+    sizeCode: string;
+    colour: string;
+    colourCode?: string;
+    pricePoisha: number;
+    compareAtPoisha?: number;
+    isAvailable: boolean;
+    images: Array<{ url: string; alt: string }>;
+  }>;
+  sizeChart?: {
+    unit: 'cm' | 'inch';
+    rows: Array<{ sizeCode: string; label: string; value: string }>;
+  };
 }
 
 export async function getPublishedCategoryBySlug(
@@ -313,4 +366,134 @@ export async function getCatalogListing(
     pageSize,
     catalogueAvailable: records.available,
   };
+}
+
+/** Public product detail. Every price and availability value comes from the API. */
+export async function getProductDetailBySlug(
+  slug: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<{ product?: ProductDetail; catalogueAvailable: boolean }> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('catalog-products');
+
+  try {
+    const [data, categories] = await Promise.all([
+      apiFetch<{ product?: ApiProduct }>(
+        `/catalog/products/${encodeURIComponent(slug)}`,
+        { signal: AbortSignal.timeout(2500) },
+        locale,
+      ),
+      getCategoryRecords(locale),
+    ]);
+    const raw = data.product;
+    const id = String(raw?._id ?? raw?.id ?? '');
+    const productSlug = raw?.slug ?? '';
+    const name = raw ? productName(raw, locale) : '';
+    if (!raw || !id || !productSlug || !name) {
+      return { catalogueAvailable: true };
+    }
+
+    const images = (raw.images ?? [])
+      .filter((image): image is ApiProductImage & { url: string } => Boolean(image.url))
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map((image) => ({
+        url: image.url,
+        alt:
+          (locale === 'bn' ? (image.altBn ?? image.altEn) : (image.altEn ?? image.altBn)) ?? name,
+      }));
+    const categoryId = String(raw.categoryId ?? '');
+    const category = categories.items.find((item) => item.id === categoryId);
+    const variants = (raw.variants ?? []).flatMap((variant) => {
+      const variantId = variant.id ?? '';
+      if (
+        !variantId ||
+        !variant.size ||
+        !variant.sizeCode ||
+        typeof variant.pricePoisha !== 'number' ||
+        !Number.isInteger(variant.pricePoisha) ||
+        variant.pricePoisha < 1
+      ) {
+        return [];
+      }
+      const variantImages = (variant.images ?? [])
+        .filter((image): image is ApiProductImage & { url: string } => Boolean(image.url))
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+        .map((image) => ({
+          url: image.url,
+          alt:
+            (locale === 'bn' ? (image.altBn ?? image.altEn) : (image.altEn ?? image.altBn)) ?? name,
+        }));
+      return [
+        {
+          id: variantId,
+          size: variant.size,
+          sizeCode: variant.sizeCode,
+          colour:
+            locale === 'bn'
+              ? (variant.colourBn ?? variant.colourEn ?? '')
+              : (variant.colourEn ?? variant.colourBn ?? ''),
+          colourCode: variant.colourCode,
+          pricePoisha: variant.pricePoisha,
+          compareAtPoisha:
+            typeof variant.compareAtPoisha === 'number' &&
+            variant.compareAtPoisha > variant.pricePoisha
+              ? variant.compareAtPoisha
+              : undefined,
+          isAvailable: variant.isAvailable === true,
+          images: variantImages,
+        },
+      ];
+    });
+    const chartRows = raw.sizeChart?.rows ?? [];
+
+    return {
+      catalogueAvailable: true,
+      product: {
+        id,
+        slug: productSlug,
+        name,
+        shortDescription:
+          locale === 'bn'
+            ? (raw.shortDescBn ?? raw.shortDescEn ?? '')
+            : (raw.shortDescEn ?? raw.shortDescBn ?? ''),
+        longDescription:
+          locale === 'bn' ? (raw.longDescBn ?? raw.longDescEn) : (raw.longDescEn ?? raw.longDescBn),
+        fabric: locale === 'bn' ? (raw.fabricBn ?? raw.fabricEn) : (raw.fabricEn ?? raw.fabricBn),
+        care: locale === 'bn' ? (raw.careBn ?? raw.careEn) : (raw.careEn ?? raw.careBn),
+        categoryName: category?.name,
+        categorySlug: category?.slug,
+        images,
+        variants,
+        sizeChart:
+          raw.sizeChart?.unit && chartRows.length > 0
+            ? {
+                unit: raw.sizeChart.unit,
+                rows: chartRows.flatMap((row) =>
+                  row.sizeCode && row.valueBn
+                    ? [
+                        {
+                          sizeCode: row.sizeCode,
+                          label:
+                            locale === 'bn'
+                              ? (row.labelBn ?? row.labelEn ?? row.sizeCode)
+                              : (row.labelEn ?? row.labelBn ?? row.sizeCode),
+                          value:
+                            locale === 'bn'
+                              ? (row.valueBn ?? row.valueEn ?? '')
+                              : (row.valueEn ?? row.valueBn ?? ''),
+                        },
+                      ]
+                    : [],
+                ),
+              }
+            : undefined,
+      },
+    };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return { catalogueAvailable: true };
+    }
+    return { catalogueAvailable: false };
+  }
 }
