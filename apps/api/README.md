@@ -19,7 +19,7 @@ For development recompilation: `npm run dev` (tsc --watch), restart `node dist/s
 
 ## Environment
 
-Copy `.env.example` to `.env` for local values. Never commit secrets. `MONGODB_URI` is a placeholder — no database connection exists in scaffold code yet.
+Copy `.env.example` to `.env` for local values. Never commit secrets (`.env` is gitignored). The server loads `.env` via dotenv in development; production uses real environment/secret-manager values. When `MONGODB_URI` is set the server connects at startup (replica-set required for transactions); without it, it boots health-only with a warning. Transaction tests use a dedicated `lebaz_txn_test` database (dropped after run) — see `test/transaction.test.js` header for the harness choice.
 
 ## Layout
 

@@ -1,30 +1,68 @@
+import 'dotenv/config';
 import { loadEnv } from './config/env';
 import { createApp } from './app';
+import { connectDatabase, disconnectDatabase } from './config/db';
 
 /**
- * Process entrypoint: validate env (fail fast), then listen.
- * On invalid env we log only issue paths (never values/secrets) and exit 1.
+ * Process entrypoint: load .env (dotenv, local dev only — production uses
+ * real environment/secret manager), validate env (fail fast), connect to
+ * MongoDB when MONGODB_URI is set, then listen. Shutdown is graceful.
  */
-let env: ReturnType<typeof loadEnv>;
-try {
-  env = loadEnv();
-} catch (err) {
-  const paths =
-    err && typeof err === 'object' && 'issues' in err && Array.isArray(err.issues)
-      ? err.issues.map((issue: { path?: unknown }) => String(issue.path ?? 'unknown')).join(', ')
-      : 'unknown';
-  console.error(JSON.stringify({ level: 'error', message: 'invalid_environment', fields: paths }));
-  process.exit(1);
+async function main(): Promise<void> {
+  let env: ReturnType<typeof loadEnv>;
+  try {
+    env = loadEnv();
+  } catch (err) {
+    const paths =
+      err && typeof err === 'object' && 'issues' in err && Array.isArray(err.issues)
+        ? err.issues.map((issue: { path?: unknown }) => String(issue.path ?? 'unknown')).join(', ')
+        : 'unknown';
+    console.error(
+      JSON.stringify({ level: 'error', message: 'invalid_environment', fields: paths }),
+    );
+    process.exit(1);
+  }
+
+  if (env.MONGODB_URI) {
+    try {
+      await connectDatabase(env.MONGODB_URI);
+    } catch {
+      console.error(JSON.stringify({ level: 'error', message: 'mongodb_startup_failed' }));
+      process.exit(1);
+    }
+  } else {
+    console.log(
+      JSON.stringify({ level: 'warn', message: 'mongodb_not_configured_health_only_mode' }),
+    );
+  }
+
+  const app = createApp();
+  const server = app.listen(env.PORT, () => {
+    console.log(
+      JSON.stringify({
+        level: 'info',
+        message: 'lebaz-api listening',
+        port: env.PORT,
+        nodeEnv: env.NODE_ENV,
+      }),
+    );
+  });
+
+  const shutdown = (signal: string): void => {
+    console.log(JSON.stringify({ level: 'info', message: 'shutdown_started', signal }));
+    server.close(async () => {
+      try {
+        await disconnectDatabase();
+      } finally {
+        process.exit(0);
+      }
+    });
+  };
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-const app = createApp();
-app.listen(env.PORT, () => {
-  console.log(
-    JSON.stringify({
-      level: 'info',
-      message: 'lebaz-api listening',
-      port: env.PORT,
-      nodeEnv: env.NODE_ENV,
-    }),
-  );
+main().catch(() => {
+  console.error(JSON.stringify({ level: 'error', message: 'startup_failed' }));
+  process.exit(1);
 });

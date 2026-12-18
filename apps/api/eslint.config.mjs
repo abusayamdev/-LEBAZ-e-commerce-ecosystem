@@ -23,6 +23,8 @@ export default tseslint.config(
         require: 'readonly',
         process: 'readonly',
         fetch: 'readonly',
+        __dirname: 'readonly',
+        URL: 'readonly',
       },
     },
   },

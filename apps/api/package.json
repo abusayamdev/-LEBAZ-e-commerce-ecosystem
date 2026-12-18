@@ -12,11 +12,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run build && node --test test/health.test.js test/env.test.js test/app.test.js test/auth.test.js"
+    "test": "npm run build && node --test test/health.test.js test/env.test.js test/app.test.js test/auth.test.js test/transaction.test.js"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.30",
     "better-auth": "^1.7.30",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "mongodb": "^7.10.1",
     "mongoose": "^9.13.6",
@@ -30,5 +31,8 @@
     "prettier": "^3.6.2",
     "typescript": "^5.9.0",
     "typescript-eslint": "^8.40.0"
+  },
+  "allowScripts": {
+    "mongodb-memory-server@12.0.0": true
   }
 }
