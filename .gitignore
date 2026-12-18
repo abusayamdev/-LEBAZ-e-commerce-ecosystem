@@ -29,7 +29,8 @@ Thumbs.db
 android/app/build/
 ios/Pods/
 ios/.symlinks/
-**/*.g.dart
+# NOTE: Freezed/json_serializable outputs (*.freezed.dart, *.g.dart under lib/)
+# are COMMITTED on purpose so fresh clones analyze without running build_runner.
 
 # Misc
 coverage/
