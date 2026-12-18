@@ -1,16 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { LogOut, ShieldCheck } from 'lucide-react';
+import { FolderTree, LogOut, Package, ShieldCheck, Tag } from 'lucide-react';
 
 import { signOutUser, useSession } from '@/lib/auth-client';
 import { DEFAULT_LOCALE, getDictionary } from '@/lib/strings';
 import { Button } from '@/components/ui/button';
 
 /**
- * Admin dashboard placeholder. UX-only role gating (AD-23): this component
- * hides the dashboard from non-admin roles for presentation, but it grants no
- * permission — every admin API call is authorized server-side.
+ * Admin dashboard overview. UX-only role gating (AD-23): hides the dashboard
+ * from non-admin roles for presentation, but grants no permission — every
+ * admin API call is authorized server-side.
  */
 export function AdminDashboard() {
   const dict = getDictionary(DEFAULT_LOCALE);
@@ -34,13 +34,34 @@ export function AdminDashboard() {
     );
   }
 
+  const sections = [
+    { href: '/admin/catalog/products', label: dict.adminProducts, icon: Package },
+    { href: '/admin/catalog/categories', label: dict.adminCategories, icon: FolderTree },
+    { href: '/admin/catalog/brands', label: dict.adminBrands, icon: Tag },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 text-muted-foreground">
         <ShieldCheck className="size-5" aria-hidden="true" />
         <span className="text-sm font-medium">{dict.adminDashboard}</span>
       </div>
-      <p className="max-w-xl text-sm text-muted-foreground">{dict.adminDashboardBody}</p>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {sections.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-secondary/60"
+          >
+            <span className="grid size-10 place-items-center rounded-lg bg-secondary text-secondary-foreground">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+            <span className="font-medium">{label}</span>
+          </Link>
+        ))}
+      </div>
+
       <Button variant="outline" size="lg" onClick={() => void signOutUser()}>
         <LogOut className="size-4" aria-hidden="true" />
         {dict.signOut}

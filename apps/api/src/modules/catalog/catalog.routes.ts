@@ -13,7 +13,9 @@ import {
   createVariant,
   deleteCategory,
   archiveProduct,
+  getAdminProductById,
   getPublicProductBySlug,
+  listAdminProducts,
   listBrands,
   listCategories,
   listPublicProducts,
@@ -26,7 +28,11 @@ import {
 
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/);
 const positiveInt = z.coerce.number().int().positive();
-const slug = z.string().trim().toLowerCase().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+const slug = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const pageQuery = {
   page: positiveInt.optional(),
   pageSize: positiveInt.max(100).optional(),
@@ -103,13 +109,19 @@ const productUpdateSchema = productCreateSchema
   .extend({ categoryId: objectId.optional(), slug: slug.optional() })
   .refine((body) => Object.keys(body).length > 0, 'At least one field is required');
 const variantCreateSchema = z.strictObject({
-  sku: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{2,63}$/),
+  sku: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9-]{2,63}$/),
   size: z.string().trim().min(1).max(80),
   sizeCode: z.string().trim().min(1).max(40),
   colourBn: z.string().trim().min(1).max(100),
   colourEn: z.string().trim().max(100).optional(),
   colourKey: z.string().trim().min(1).max(100),
-  colourCode: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  colourCode: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
   pricePoisha: z.number().int().positive(),
   compareAtPoisha: z.number().int().nonnegative().optional(),
   barcode: z.string().trim().min(1).max(100).optional(),
@@ -175,6 +187,34 @@ export function registerCatalogRoutes(app: Express, auth: Auth): void {
   app.get('/catalog/products/:slug', async (req, res, next) => {
     try {
       res.json({ product: await getPublicProductBySlug(req.params.slug) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/admin/catalog/products', requireCatalogRead, async (req, res, next) => {
+    try {
+      const query = z
+        .strictObject({
+          status: z.enum(['draft', 'published', 'archived']).optional(),
+          search: z.string().trim().max(100).optional(),
+          page: positiveInt.optional(),
+          pageSize: positiveInt.max(100).optional(),
+        })
+        .safeParse(req.query);
+      if (!query.success) throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid product query');
+      res.json(await listAdminProducts(query.data));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/admin/catalog/products/:id', requireCatalogRead, async (req, res, next) => {
+    try {
+      if (!objectId.safeParse(req.params.id).success) {
+        throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid product id');
+      }
+      res.json({ product: await getAdminProductById(req.params.id) });
     } catch (err) {
       next(err);
     }
@@ -303,31 +343,35 @@ export function registerCatalogRoutes(app: Express, auth: Auth): void {
     }
   });
 
-  app.post('/admin/catalog/products/:productId/variants', requireCatalogManage, async (req, res, next) => {
-    try {
-      if (!objectId.safeParse(req.params.productId).success) {
-        throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid product id');
+  app.post(
+    '/admin/catalog/products/:productId/variants',
+    requireCatalogManage,
+    async (req, res, next) => {
+      try {
+        if (!objectId.safeParse(req.params.productId).success) {
+          throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid product id');
+        }
+        const input = variantCreateSchema.safeParse(req.body);
+        if (!input.success) throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid variant payload');
+        if (
+          input.data.compareAtPoisha !== undefined &&
+          input.data.compareAtPoisha < input.data.pricePoisha
+        ) {
+          throw new HttpError(422, 'VALIDATION_ERROR', 'compareAtPoisha must be >= pricePoisha');
+        }
+        const user = (req as AuthenticatedRequest).user;
+        if (!user) throw new HttpError(401, 'UNAUTHORIZED', 'Authentication required');
+        res.status(201).json({
+          variant: await createVariant(
+            { ...input.data, productId: req.params.productId },
+            { actorUserId: user.id, requestId: getRequestId(res) },
+          ),
+        });
+      } catch (err) {
+        next(err);
       }
-      const input = variantCreateSchema.safeParse(req.body);
-      if (!input.success) throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid variant payload');
-      if (
-        input.data.compareAtPoisha !== undefined &&
-        input.data.compareAtPoisha < input.data.pricePoisha
-      ) {
-        throw new HttpError(422, 'VALIDATION_ERROR', 'compareAtPoisha must be >= pricePoisha');
-      }
-      const user = (req as AuthenticatedRequest).user;
-      if (!user) throw new HttpError(401, 'UNAUTHORIZED', 'Authentication required');
-      res.status(201).json({
-        variant: await createVariant(
-          { ...input.data, productId: req.params.productId },
-          { actorUserId: user.id, requestId: getRequestId(res) },
-        ),
-      });
-    } catch (err) {
-      next(err);
-    }
-  });
+    },
+  );
 
   app.patch('/admin/catalog/variants/:id', requireCatalogManage, async (req, res, next) => {
     try {

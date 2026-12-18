@@ -1,12 +1,13 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 
+import { AdminNav } from '@/components/admin/admin-nav';
 import { DEFAULT_LOCALE, getDictionary } from '@/lib/strings';
 
 /**
  * Admin shell (separate from the storefront navbar). Desktop-oriented per
- * WEB-ARCHITECTURE; this is a minimal placeholder until admin features land.
- * This layout grants no permission — the API enforces RBAC per request.
+ * WEB-ARCHITECTURE; catalogue management is the first module. This layout
+ * grants no permission — the API enforces RBAC per request.
  */
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const dict = getDictionary(DEFAULT_LOCALE);
@@ -30,7 +31,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </Link>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">{children}</main>
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:px-8">
+        <aside className="lg:w-52 lg:shrink-0">
+          <Suspense fallback={null}>
+            <AdminNav />
+          </Suspense>
+        </aside>
+        <main className="min-w-0 flex-1">{children}</main>
+      </div>
     </div>
   );
 }

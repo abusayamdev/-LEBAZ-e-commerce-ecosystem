@@ -147,7 +147,8 @@ export async function updateCategory(
     await category.save();
     return category.toObject() as Category;
   } catch (err) {
-    if (isDuplicateKey(err)) throw new HttpError(409, 'DUPLICATE_SLUG', 'Category slug already exists');
+    if (isDuplicateKey(err))
+      throw new HttpError(409, 'DUPLICATE_SLUG', 'Category slug already exists');
     throw err;
   }
 }
@@ -160,7 +161,11 @@ export async function deleteCategory(id: string): Promise<void> {
     ProductModel.countDocuments({ categoryId: id }),
   ]);
   if (childCount || productCount) {
-    throw new HttpError(409, 'CATEGORY_IN_USE', 'Category with child categories or products cannot be deleted');
+    throw new HttpError(
+      409,
+      'CATEGORY_IN_USE',
+      'Category with child categories or products cannot be deleted',
+    );
   }
   await category.deleteOne();
 }
@@ -223,7 +228,8 @@ export async function updateBrand(
     await brand.save();
     return brand.toObject() as Brand;
   } catch (err) {
-    if (isDuplicateKey(err)) throw new HttpError(409, 'DUPLICATE_SLUG', 'Brand slug already exists');
+    if (isDuplicateKey(err))
+      throw new HttpError(409, 'DUPLICATE_SLUG', 'Brand slug already exists');
     throw err;
   }
 }
@@ -237,7 +243,11 @@ export async function createProduct(input: Record<string, unknown>): Promise<Pro
     const brand = await BrandModel.findById(input.brandId as string).lean();
     if (!brand) throw new HttpError(404, 'NOT_FOUND', 'Brand not found');
     if (brand.status !== 'active') {
-      throw new HttpError(422, 'INACTIVE_BRAND', 'Archived brands cannot be assigned to new products');
+      throw new HttpError(
+        422,
+        'INACTIVE_BRAND',
+        'Archived brands cannot be assigned to new products',
+      );
     }
   }
   try {
@@ -339,7 +349,8 @@ export async function updateProduct(
     await product.save();
     return product.toObject() as Product;
   } catch (err) {
-    if (isDuplicateKey(err)) throw new HttpError(409, 'DUPLICATE_SLUG', 'Product slug already exists');
+    if (isDuplicateKey(err))
+      throw new HttpError(409, 'DUPLICATE_SLUG', 'Product slug already exists');
     throw err;
   }
 }
@@ -374,13 +385,15 @@ export async function updateVariant(
         throw new HttpError(422, 'VALIDATION_ERROR', 'compareAtPoisha must be >= pricePoisha');
       }
       if (input.status === 'inactive') {
-        const inventory = await InventoryModel.findOne(
-          { variantId: variant._id },
-          null,
-          { session },
-        ).lean();
+        const inventory = await InventoryModel.findOne({ variantId: variant._id }, null, {
+          session,
+        }).lean();
         if (inventory && inventory.reservedQty > 0) {
-          throw new HttpError(409, 'VARIANT_RESERVED', 'Variant cannot be deactivated while stock is reserved');
+          throw new HttpError(
+            409,
+            'VARIANT_RESERVED',
+            'Variant cannot be deactivated while stock is reserved',
+          );
         }
       }
       const beforePrice = variant.pricePoisha;
@@ -392,7 +405,8 @@ export async function updateVariant(
       });
       await variant.save({ session });
       const priceChanged =
-        beforePrice !== variant.pricePoisha || beforeCompareAt !== (variant.compareAtPoisha ?? null);
+        beforePrice !== variant.pricePoisha ||
+        beforeCompareAt !== (variant.compareAtPoisha ?? null);
       if (priceChanged) {
         await writeAudit(
           {
@@ -415,7 +429,11 @@ export async function updateVariant(
     });
   } catch (err) {
     if (isDuplicateKey(err)) {
-      throw new HttpError(409, 'DUPLICATE_VARIANT', 'SKU, barcode or size/colour combination already exists');
+      throw new HttpError(
+        409,
+        'DUPLICATE_VARIANT',
+        'SKU, barcode or size/colour combination already exists',
+      );
     }
     throw err;
   }
@@ -507,4 +525,91 @@ export async function getPublicProductBySlug(slug: string) {
   }).lean()) as LeanVariant[];
   const availability = await getAvailabilityMap(variants.map((v) => String(v._id)));
   return presentProduct(product, variants, availability);
+}
+
+export interface AdminProductQuery {
+  status?: 'draft' | 'published' | 'archived';
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+/**
+ * Admin product list (all statuses, not just published). Unlike the public
+ * presenters, this exposes exact per-variant `availableQty` — the admin
+ * inventory surface is permitted exact stock counts (OQ-13 stays closed to
+ * customers only).
+ */
+export async function listAdminProducts(query: AdminProductQuery) {
+  const page = Math.max(1, query.page ?? 1);
+  const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
+  const filter: Record<string, unknown> = {};
+  if (query.status) filter.status = query.status;
+  if (query.search) {
+    const rx = new RegExp(escapeRegExp(query.search), 'i');
+    filter.$or = [{ nameBn: rx }, { nameEn: rx }, { slug: rx }];
+  }
+  const skip = (page - 1) * pageSize;
+  const [products, totalItems] = await Promise.all([
+    ProductModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(pageSize).lean(),
+    ProductModel.countDocuments(filter),
+  ]);
+  const productIds = (products as LeanProduct[]).map((p) => p._id);
+  const variants = (await VariantModel.find({
+    productId: { $in: productIds },
+  }).lean()) as LeanVariant[];
+  const availability = await getAvailabilityMap(variants.map((v) => String(v._id)));
+  const byProduct = new Map<string, LeanVariant[]>();
+  for (const v of variants) {
+    const key = String(v.productId);
+    byProduct.set(key, [...(byProduct.get(key) ?? []), v]);
+  }
+  return {
+    items: (products as LeanProduct[]).map((p) =>
+      presentAdminProduct(p, byProduct.get(String(p._id)) ?? [], availability),
+    ),
+    totalItems,
+    page,
+    pageSize,
+  };
+}
+
+function presentAdminProduct(
+  p: LeanProduct,
+  variants: LeanVariant[],
+  availability: Map<string, number>,
+) {
+  const { _id, categoryId, brandId, ...rest } = p as unknown as Record<string, unknown> & {
+    _id: unknown;
+    categoryId: unknown;
+    brandId?: unknown;
+  };
+  return {
+    id: String(_id),
+    categoryId: String(categoryId),
+    brandId: brandId ? String(brandId) : null,
+    ...rest,
+    variantCount: variants.length,
+    variants: variants.map((v) => {
+      const {
+        _id: vid,
+        productId: vpid,
+        ...vrest
+      } = v as unknown as Record<string, unknown> & { _id: unknown; productId: unknown };
+      return {
+        id: String(vid),
+        productId: String(vpid),
+        ...vrest,
+        availableQty: availability.get(String(vid)) ?? 0,
+      };
+    }),
+  };
+}
+
+export async function getAdminProductById(id: string) {
+  const product = (await ProductModel.findById(id).lean()) as LeanProduct | null;
+  if (!product) throw new HttpError(404, 'NOT_FOUND', 'Product not found');
+  const variants = (await VariantModel.find({ productId: product._id }).lean()) as LeanVariant[];
+  const availability = await getAvailabilityMap(variants.map((v) => String(v._id)));
+  return presentAdminProduct(product, variants, availability);
 }
