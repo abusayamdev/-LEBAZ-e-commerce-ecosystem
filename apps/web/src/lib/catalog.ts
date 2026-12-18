@@ -76,6 +76,11 @@ interface CategoryRecord extends HomeCategory {
   parentId: string | null;
 }
 
+interface CategoryRecords {
+  items: CategoryRecord[];
+  available: boolean;
+}
+
 function categoryName(category: ApiCategory, locale: Locale): string {
   if (locale === 'bn') return category.nameBn ?? category.nameEn ?? '';
   return category.nameEn ?? category.nameBn ?? '';
@@ -90,7 +95,7 @@ function productName(product: ApiProduct, locale: Locale): string {
  * Published categories (public catalogue read, cached server-side).
  * Navigation/home must never block rendering: unreachable API -> empty list.
  */
-async function getCategoryRecords(locale: Locale): Promise<CategoryRecord[]> {
+async function getCategoryRecords(locale: Locale): Promise<CategoryRecords> {
   'use cache';
   cacheLife('minutes');
   cacheTag('catalog-categories');
@@ -100,24 +105,27 @@ async function getCategoryRecords(locale: Locale): Promise<CategoryRecord[]> {
       signal: AbortSignal.timeout(2500),
     });
     const list = Array.isArray(data.categories) ? data.categories : [];
-    return list
-      .map((category) => ({
-        id: String(category._id ?? category.id ?? ''),
-        parentId: category.parentId ? String(category.parentId) : null,
-        slug: category.slug ?? '',
-        name: categoryName(category, locale),
-        imageUrl: category.imageUrl,
-      }))
-      .filter((category) => category.id !== '' && category.slug !== '' && category.name !== '');
+    return {
+      items: list
+        .map((category) => ({
+          id: String(category._id ?? category.id ?? ''),
+          parentId: category.parentId ? String(category.parentId) : null,
+          slug: category.slug ?? '',
+          name: categoryName(category, locale),
+          imageUrl: category.imageUrl,
+        }))
+        .filter((category) => category.id !== '' && category.slug !== '' && category.name !== ''),
+      available: true,
+    };
   } catch {
-    return [];
+    return { items: [], available: false };
   }
 }
 
 /** Top-level published categories for the storefront navigation (cached). */
 export async function getNavCategories(locale: Locale = DEFAULT_LOCALE): Promise<NavCategory[]> {
   const records = await getCategoryRecords(locale);
-  return records
+  return records.items
     .filter((category) => !category.parentId)
     .slice(0, 8)
     .map(({ id, slug, name }) => ({ id, slug, name }));
@@ -129,20 +137,62 @@ interface ProductRecords {
   available: boolean;
 }
 
+export interface CatalogListing {
+  products: HomeProduct[];
+  totalItems: number;
+  page: number;
+  pageSize: number;
+  catalogueAvailable: boolean;
+}
+
+export interface PublishedCategory {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export async function getPublishedCategoryBySlug(
+  slug: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<{ category?: PublishedCategory; catalogueAvailable: boolean }> {
+  const records = await getCategoryRecords(locale);
+  const category = records.items.find((item) => item.slug === slug);
+  return {
+    category: category ? { id: category.id, slug: category.slug, name: category.name } : undefined,
+    catalogueAvailable: records.available,
+  };
+}
+
+export interface CatalogQuery {
+  categoryId?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 /**
  * Newest published products (public catalogue read — sorted by createdAt desc
  * by the API). Projected to the minimal serializable card shape; availability
  * is the API boolean only (never an exact stock count — OQ-13 OPEN).
  */
-async function getProductRecords(locale: Locale): Promise<ProductRecords> {
+async function getProductRecords(
+  locale: Locale,
+  query: CatalogQuery = {},
+): Promise<ProductRecords> {
   'use cache';
   cacheLife('minutes');
   cacheTag('catalog-products');
 
   try {
+    const params = new URLSearchParams();
+    if (query.categoryId) params.set('categoryId', query.categoryId);
+    if (query.search) params.set('search', query.search);
+    params.set('page', String(query.page ?? 1));
+    params.set('pageSize', String(query.pageSize ?? 20));
     const data = await apiFetch<{ items?: ApiProduct[]; totalItems?: number }>(
-      '/catalog/products?pageSize=8',
+      `/catalog/products?${params.toString()}`,
       { signal: AbortSignal.timeout(2500) },
+      locale,
     );
     const list = Array.isArray(data.items) ? data.items : [];
     const items = list.flatMap((product) => {
@@ -208,12 +258,12 @@ export async function getHomeCatalogue(locale: Locale = DEFAULT_LOCALE): Promise
   cacheLife('minutes');
   cacheTag('catalog-categories', 'catalog-products');
 
-  const [categories, productRecords] = await Promise.all([
+  const [categoryRecords, productRecords] = await Promise.all([
     getCategoryRecords(locale),
-    getProductRecords(locale),
+    getProductRecords(locale, { page: 1, pageSize: 8 }),
   ]);
-  const nameById = new Map(categories.map((category) => [category.id, category.name]));
-  const topLevel = categories
+  const nameById = new Map(categoryRecords.items.map((category) => [category.id, category.name]));
+  const topLevel = categoryRecords.items
     .filter((category) => !category.parentId)
     .slice(0, 8)
     .map(({ id, slug, name, imageUrl }) => ({ id, slug, name, imageUrl }));
@@ -227,5 +277,40 @@ export async function getHomeCatalogue(locale: Locale = DEFAULT_LOCALE): Promise
     products,
     productTotal: productRecords.totalItems,
     catalogueAvailable: productRecords.available,
+  };
+}
+
+/** Public product listing, cached per normalized public query. */
+export async function getCatalogListing(
+  query: CatalogQuery,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<CatalogListing> {
+  const page = Number.isInteger(query.page) && (query.page ?? 0) > 0 ? query.page! : 1;
+  const pageSize =
+    Number.isInteger(query.pageSize) && (query.pageSize ?? 0) > 0
+      ? Math.min(query.pageSize!, 100)
+      : 12;
+  const search = query.search?.trim().slice(0, 100) || undefined;
+
+  const [categories, records] = await Promise.all([
+    getCategoryRecords(locale),
+    getProductRecords(locale, {
+      categoryId: query.categoryId,
+      search,
+      page,
+      pageSize,
+    }),
+  ]);
+  const nameById = new Map(categories.items.map((category) => [category.id, category.name]));
+
+  return {
+    products: records.items.map(({ categoryId, ...product }) => ({
+      ...product,
+      categoryName: categoryId ? nameById.get(categoryId) : undefined,
+    })),
+    totalItems: records.totalItems,
+    page,
+    pageSize,
+    catalogueAvailable: records.available,
   };
 }
