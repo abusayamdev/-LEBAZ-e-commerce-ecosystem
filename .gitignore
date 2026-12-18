@@ -19,6 +19,8 @@ build/
 # Logs & OS/editor noise
 *.log
 .DS_Store
+desktop.ini
+Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
