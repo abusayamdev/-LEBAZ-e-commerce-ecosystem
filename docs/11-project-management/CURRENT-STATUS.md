@@ -208,3 +208,13 @@ Order/payment/inventory/security topics exist twice (discovery baseline + techni
 ## 14. Development Execution Roadmap Reference (2026-12-18)
 
 > Reference only: [`DEVELOPMENT-ROADMAP-PROMPTS.md`](DEVELOPMENT-ROADMAP-PROMPTS.md) sequences implementation as **39 copy-ready prompts (P-00…P-38)** across 8 phases with explicit ⛔ gates (Group A decisions before DB models, gateway/courier/media before live integration, legal before launch). Actual-repo baseline recorded there: monorepo already in place, **not yet a Git repository** (P-01), target-stack packages not yet installed. This roadmap task changed **no code, dependencies, schema, or decision status** — execution starts only on owner instruction, one prompt at a time.
+
+## 15. UI Decision & Git Push Record (2026-12-18)
+
+| Item | Result |
+|---|---|
+| shadcn/ui (AD-14) | Owner-approved for entire `apps/web` ("shadcn ui ei puro project e use krben ok"). Foundation installed: `components.json`, theme tokens (Tailwind v4, neutral), `src/lib/utils.ts` (`cn`), Button/Input/Card in `src/components/ui/`; deps Radix Slot/CVA/clsx/tailwind-merge/lucide/tw-animate-css. Lint + typecheck + `next build` ✅. No business pages changed; further components per-feature (P-18+) |
+| Reference style (owner-directed) | Owner asked to follow the organization/style of Programming Hero's latest project (Railway Express Tickets part6/part7). Inspected both repos; patterns recorded in `03-architecture/REFERENCE-STYLE-NOTES.md` (per-module routes/controller/service/presenter/repository/model split, service-level pagination `page/pageSize→skip+findPage+totalItems`, AI-support FAQ/intent+provider-wrapper separation as future reference). Code not copied; stack differences (Better Auth/raw driver/Express 5/SSLCommerz/GenAI/Base-UI) explicitly not adopted |
+| GitHub push | Repo initialized, `.gitignore` completed (+ nested `apps/web/.git` gitlink resolved, `.env.local.example` exception), first commit `7ee428f`, pushed to `main` (origin `abusayamdev/-LEBAZ-e-commerce-ecosystem`). shadcn setup + AD-14 docs changes are **uncommitted** pending owner's next push instruction |
+| Reference style | Owner-directed: follow Programming Hero Railway Express Tickets (part6/part7) organization — recorded in `03-architecture/REFERENCE-STYLE-NOTES.md` (module file split incl. presenter, pagination pattern, AI-support structure as future reference; code not copied, stack differences not adopted) |
+| Execution roadmap | `DEVELOPMENT-ROADMAP-PROMPTS.md` (P-00…P-38) superseded by `OPENCODE-EXECUTION-ROADMAP.md` — **57 prompts (PROMPT-001…057)**, phases A–I, copy-ready 13-field prompts with Git discipline + ⛔ gates. Planning only; no prompt executed by the roadmap task |

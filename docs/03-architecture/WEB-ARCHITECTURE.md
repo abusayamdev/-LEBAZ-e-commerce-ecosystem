@@ -64,10 +64,10 @@ Native-wrapper WebView app (Flutter is the app), separate admin SPA repo, client
 
 ## 9. UI component strategy & data/state architecture (2026-12-18 baseline — PROPOSED)
 
-**Actual scaffold (inspected):** Next.js 16.5.3 + React 19 + Tailwind CSS 4 (`@tailwindcss/turbopack`); `src/` contains only the stock app (`layout.tsx`, `page.tsx`, `globals.css`). **No** DaisyUI/HeroUI/shadcn/Radix, TanStack Query, Zustand, React Hook Form, or Zod is installed. Nothing was installed by the documentation task.
+**Actual scaffold (inspected, updated at shadcn approval):** Next.js 16.5.3 + React 19 + Tailwind CSS 4 (`@tailwindcss/turbopack`); stock app pages unchanged. **shadcn/ui foundation installed 2026-12-18 (AD-14):** Radix Slot, CVA, clsx, tailwind-merge, lucide-react, tw-animate-css; `components.json`, `src/lib/utils.ts`, theme tokens in `globals.css`, and Button/Input/Card in `src/components/ui/`. TanStack Query, Zustand, React Hook Form, and Zod remain **not installed** (per-feature, P-18+).
 
-**Selected strategy [TECH-RECOMMENDATION, pending owner approval]:**
-- **shadcn/ui-style owned components on Tailwind** (primitives copied into the repo, Radix-based a11y) introduced incrementally per approved feature. DaisyUI and HeroUI are **not** adopted alongside — one component system only, to protect the mobile performance budget and avoid three competing primitive sets.
+**Selected strategy — APPROVED by owner 2026-12-18 (AD-14; "shadcn ui ei puro project e use krben ok") and initially installed:**
+- **shadcn/ui owned components on Tailwind** for the entire `apps/web` (storefront + admin): primitives live in `src/components/ui/`, themed via `components.json` + CSS-variable tokens in `globals.css` (Tailwind v4). Installed at approval: Button, Input, Card (+ `cn` util). DaisyUI and HeroUI are **not** adopted alongside — one component system only. Further components are added per approved feature (P-18+), not pre-installed en masse.
 - **React Hook Form + Zod** for forms (checkout/auth/admin) once those features are approved; Zod schemas shared conceptually with backend validation (contract itself freezes via OpenAPI, §10 doc).
 - **TanStack Query where appropriate:** client-fetched server state (account/orders/tracking polling) only. Public catalogue pages stay RSC/SSR-first for SEO/performance.
 - **Zustand where appropriate:** ephemeral client UI state only (e.g. filter UI, locale switcher UI). Server cart/money/stock state is **never** Zustand-authoritative — backend responses win.

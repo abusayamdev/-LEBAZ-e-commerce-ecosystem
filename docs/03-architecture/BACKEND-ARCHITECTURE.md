@@ -72,7 +72,7 @@ OQ-08 (auth), OQ-18/23/27/50 (providers/hosting), OQ-49 (API style), OQ-51 (queu
 
 ## 9. Module matrix (24 modules — PROPOSED boundaries)
 
-Layering per module: **Routes → Controllers → Services → Repositories → Mongoose Models**, with **Zod** validation at the boundary (owner-specified PROPOSED, not yet installed), shared types from `packages/api-contracts` (draft), and tests beside each module. Data ownership = the module that may write its collections; reads across modules go through services, never direct cross-module repository writes.
+Layering per module: **Routes → Controllers → Services → Presenters → Repositories → Mongoose Models**, with **Zod** validation at the boundary (owner-specified PROPOSED, not yet installed), shared types from `packages/api-contracts` (draft), and tests beside each module. (Presenter layer adopted as style reference from the Programming Hero railway project — see [`REFERENCE-STYLE-NOTES.md`](REFERENCE-STYLE-NOTES.md); patterns adapted, code not copied.) Data ownership = the module that may write its collections; reads across modules go through services, never direct cross-module repository writes.
 
 | # | Module | Responsibilities | Owns (collections) | Key rules / deps |
 |---|---|---|---|---|

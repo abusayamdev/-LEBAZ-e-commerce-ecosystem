@@ -54,6 +54,7 @@
 | [`WEB-ARCHITECTURE.md`](03-architecture/WEB-ARCHITECTURE.md) | Web (`lebaz-user`) storefront + dashboard design |
 | [`MOBILE-ARCHITECTURE.md`](03-architecture/MOBILE-ARCHITECTURE.md) | Flutter (`lebazapp`) layering & release rules |
 | [`TECHNOLOGY-STACK.md`](03-architecture/TECHNOLOGY-STACK.md) | Stack & rationale per app (actual vs target; ImgBB/UI-library strategy) |
+| [`REFERENCE-STYLE-NOTES.md`](03-architecture/REFERENCE-STYLE-NOTES.md) | Organization/style patterns adapted from Programming Hero railway project (pagination, module layout, AI-support structure) — reference only |
 
 ## 04 — Database
 
@@ -124,7 +125,8 @@
 | [`REVISED-APPROVAL-CHECKLIST.md`](11-project-management/REVISED-APPROVAL-CHECKLIST.md) | Revised owner approval checklist (A1/A2/B1/B4/B6 APPROVED 2026-12-18; rest PROPOSED/OPEN) |
 | [`DOCUMENTATION-CONSISTENCY-REPORT.md`](11-project-management/DOCUMENTATION-CONSISTENCY-REPORT.md) | Documentation consistency report (gaps, conflicts, outdated items, blockers) |
 | [`OWNER-DECISION-PACK.md`](11-project-management/OWNER-DECISION-PACK.md) | **Consolidated owner decision pack** — all remaining decisions deduped as OD-01…OD-22 (groups A–D); nothing newly approved |
-| [`DEVELOPMENT-ROADMAP-PROMPTS.md`](11-project-management/DEVELOPMENT-ROADMAP-PROMPTS.md) | Step-by-step execution roadmap: copy-ready prompts P-00…P-38 (one per future session, with gates) |
+| [`DEVELOPMENT-ROADMAP-PROMPTS.md`](11-project-management/DEVELOPMENT-ROADMAP-PROMPTS.md) | Preliminary roadmap P-00…P-38 — **superseded** by OPENCODE-EXECUTION-ROADMAP (history) |
+| [`OPENCODE-EXECUTION-ROADMAP.md`](11-project-management/OPENCODE-EXECUTION-ROADMAP.md) | **Execution roadmap (authoritative): 57 copy-ready prompts PROMPT-001…057**, phases A–I, ⛔ gates + Git discipline per prompt |
 | [`ARCHITECTURE-READINESS-REPORT.md`](11-project-management/ARCHITECTURE-READINESS-REPORT.md) | Readiness review of P-1…P-6 / B-1…B-13: verdict NOT READY to freeze; findings F-01…F-15 |
 
 ## Documents that do not exist yet (gaps — deliberately not invented)

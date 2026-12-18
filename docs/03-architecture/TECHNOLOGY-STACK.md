@@ -26,11 +26,13 @@
 | TanStack Query | Server-state fetching/caching **where appropriate** | Owner-specified PROPOSED — not installed; use only for client-fetched data, RSC-first for public pages (see WEB-ARCHITECTURE §9) |
 | Zustand | Client UI state **where appropriate** (e.g. UI prefs, ephemeral UI) — never authoritative cart/money state (server cart wins) | Owner-specified PROPOSED — not installed |
 
-### UI component strategy (selected — PROPOSED, nothing installed)
+### UI component strategy (selected — APPROVED for `apps/web`, initial setup installed 2026-12-18)
 
-Actual scaffold today: **Tailwind only, no UI library**. Installing DaisyUI + HeroUI + shadcn/ui together would duplicate primitives and bloat bundles against the mobile performance budget.
+Actual scaffold originally: **Tailwind only, no UI library**. Installing DaisyUI + HeroUI + shadcn/ui together would duplicate primitives and bloat bundles against the mobile performance budget.
 
-**[TECH-RECOMMENDATION]** Adopt **one** component strategy: **shadcn/ui-style owned components** (Radix-based primitives copied into the codebase, themed with Tailwind) introduced incrementally per feature when implementation is approved — full control, no runtime CSS-framework conflict with Tailwind's direction, accessible primitives. DaisyUI (CSS-plugin) and HeroUI (React library) are **not** adopted simultaneously; revisit only if shadcn ownership proves too costly. Status: **PROPOSED — owner approval required before first install**; no dependencies were added by this documentation task.
+**Owner-approved 2026-12-18 (AD-14):** one component strategy for the entire web app — **shadcn/ui owned components** (Radix-based primitives in-repo, Tailwind-themed). DaisyUI/HeroUI are **not** adopted alongside it. Flutter keeps native widgets (shadcn is React/web-only).
+
+Initial setup installed at approval time (no business pages changed): `components.json`, `src/lib/utils.ts` (`cn`), Tailwind v4 theme tokens in `globals.css` (neutral palette, dark variant), and core components `Button`/`Input`/`Card` under `src/components/ui/`, with deps `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`, `@radix-ui/react-slot`, `tw-animate-css`. Verified: lint + typecheck + `next build` pass. Remaining components are added per approved feature prompts (P-18+).
 
 ## 3. Mobile (`apps/mobile`)
 

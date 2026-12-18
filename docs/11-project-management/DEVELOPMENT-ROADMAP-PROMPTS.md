@@ -4,6 +4,7 @@
 |---|---|
 | Document | DEVELOPMENT-ROADMAP-PROMPTS.md |
 | Version | 0.1 (2026-12-18) — **roadmap only. No prompt below has been executed by this task; no feature is implemented** |
+| **Superseded** | **2026-12-18:** execution prompts have moved to [`OPENCODE-EXECUTION-ROADMAP.md`](OPENCODE-EXECUTION-ROADMAP.md) (PROMPT-001…057 with full 13-field prompts + Git discipline). This file is retained as preliminary history — do not execute from it |
 | How to use | Execute **one prompt per session, in order**. Copy the prompt block verbatim into a new session. Each prompt is self-contained (read-list + scope + constraints + acceptance + verify + stop conditions). **STOP at any gate marked ⛔** until the owner decision is recorded in `DECISIONS.md` |
 | Companion docs | [`ROADMAP.md`](ROADMAP.md) (strategy/phases) · [`OWNER-DECISION-PACK.md`](OWNER-DECISION-PACK.md) (OD-01…OD-22) · [`CURRENT-STATUS.md`](CURRENT-STATUS.md) |
 
