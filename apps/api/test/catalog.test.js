@@ -88,7 +88,8 @@ test('public product listing paginates and presents variant availability', skipO
   assert.equal(page.items[0].brandId, String(brand._id));
   assert.equal(page.items[0].variants[0].sizeCode, 'm');
   assert.equal(page.items[0].variants[0].colourKey, 'dark-blue');
-  assert.equal(page.items[0].variants[0].availableQty, 3);
+  assert.equal(page.items[0].variants[0].isAvailable, true);
+  assert.equal(Object.hasOwn(page.items[0].variants[0], 'availableQty'), false);
 
   const detail = await getPublicProductBySlug('cotton-shirt');
   assert.equal(detail.slug, 'cotton-shirt');

@@ -28,7 +28,14 @@ export function presentVariant(v: LeanVariant, availableQty: number | null) {
     _id: unknown;
     productId: unknown;
   };
-  return { id: String(_id), productId: String(productId), ...rest, availableQty };
+  // OQ-13 remains OPEN: customer-facing payloads expose availability state,
+  // never an exact stock count. Admin inventory endpoints retain exact counts.
+  return {
+    id: String(_id),
+    productId: String(productId),
+    ...rest,
+    isAvailable: availableQty !== null && availableQty > 0,
+  };
 }
 
 export function presentProduct(

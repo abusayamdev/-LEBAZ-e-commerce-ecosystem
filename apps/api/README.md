@@ -38,4 +38,5 @@ Copy `.env.example` to `.env` for local values. Never commit secrets (`.env` is 
 - Public catalogue reads: `/catalog/categories`, `/catalog/brands`, `/catalog/products`, `/catalog/products/:slug`.
 - Permission-gated catalogue management: category/brand create/update (guarded category delete; brands archive to retain references), product create/update/publish/archive, and variant create/update under `/admin/catalog/*`.
 - Admin inventory: `GET /admin/inventory`, `GET /admin/inventory/low-stock`, `POST /admin/inventory/stock-in`, `POST /admin/inventory/adjustments` (permission-gated).
+- Authenticated cart/wishlist: `/me/cart`, `/me/cart/items`, `/me/wishlist`, `/me/wishlist/items`. Guest cart and merge are deliberately deferred while OQ-09 is OPEN.
 - Product/variant delete is modeled as archive/deactivation. Variant price changes and creation are audited transactionally. Stock mutations are audited transactionally; reservation/checkout flows are not implemented in this module.

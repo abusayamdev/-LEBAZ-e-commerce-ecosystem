@@ -6,6 +6,7 @@ import type { Auth } from './lib/auth';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { getRequestId, requestIdMiddleware } from './middleware/request-id';
 import { registerCatalogRoutes } from './modules/catalog/catalog.routes';
+import { registerCartRoutes } from './modules/cart/cart.routes';
 import { registerIdentityRoutes } from './modules/identity/identity.routes';
 import { registerInventoryRoutes } from './modules/inventory/inventory.routes';
 
@@ -57,6 +58,7 @@ export function createApp(options: { auth?: Auth } = {}): Express {
   if (options.auth) {
     registerIdentityRoutes(app, options.auth);
     registerCatalogRoutes(app, options.auth);
+    registerCartRoutes(app, options.auth);
     registerInventoryRoutes(app, options.auth);
   }
 
