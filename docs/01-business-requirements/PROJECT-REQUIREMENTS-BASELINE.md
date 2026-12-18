@@ -27,7 +27,7 @@ BN+EN name/description (**BN-primary owner-preferred PROPOSED P-5; final languag
 
 ## 4. Admin dashboard baseline
 
-Overview · products/categories/brands/variants · inventory + movements · orders · customers · coupons (OPEN OQ-33) · payments/reconciliation · shipments · returns · review moderation (**V1 activation OPEN OQ-31**) · banners · admin users/roles (matrix OPEN B-13/DB-26) · audit logs · settings · sales/operational reports. Detail: [`06-admin-workflow.md`](06-admin-workflow.md).
+Overview · products/categories/brands/variants · inventory + movements · orders · customers · V1 coupons (AD-18 core; campaign/app-exclusive rules remain OPEN OQ-33) · payments/reconciliation · shipments · returns · review moderation (**V1 activation OPEN OQ-31**) · banners · admin users/roles (matrix OPEN B-13/DB-26) · audit logs · settings · sales/operational reports. Detail: [`06-admin-workflow.md`](06-admin-workflow.md).
 
 ## 5. Approved decisions preserved in this baseline (AD-09…AD-13)
 
@@ -49,7 +49,7 @@ Overview · products/categories/brands/variants · inventory + movements · orde
 
 ## 7. Other OPEN business decisions (preserved)
 
-Payment gateway selection (B-4/OQ-18) · courier selection (B-5/OQ-23) · delivery charge & coverage (OQ-20/22) · authentication strategy + OTP requirements (OQ-08/27) · guest checkout (OQ-09) · taxonomy (OQ-06) · size standards (OQ-07) · colour vocabulary · language/localization final policy (OQ-05, incl. default locale + currency digit format) · coupon policy (OQ-33; **rounding/representation Q1**) · return/refund policy (OQ-29) · V1 reviews (Q9/OQ-31) · admin role×permission matrix (B-13/DB-26) · hosting & budget (B-12/OQ-50/54) · retention/anonymization (Q8/OQ-41) · legal/invoice/VAT (OQ-41) · risk thresholds (Q4/B-3) · delayed-callback final outcome (Q2/B-2).
+Payment gateway selection (B-4/OQ-18) · courier selection (B-5/OQ-23) · delivery charge & coverage (OQ-20/22) · authentication strategy + OTP requirements (OQ-08/27) · guest checkout (OQ-09) · taxonomy (OQ-06) · size standards (OQ-07) · colour vocabulary · language/localization final policy (OQ-05, incl. default locale + currency digit format) · campaign/app-exclusive and rejection-release policy (OQ-33/OD-11; coupon core + rounding approved AD-17/AD-18) · return/refund policy (OQ-29) · V1 reviews (Q9/OQ-31) · admin role×permission matrix (B-13/DB-26) · hosting & budget (B-12/OQ-50/54) · retention/anonymization (Q8/OQ-41) · legal/invoice/VAT (OQ-41) · risk thresholds (Q4/B-3) · delayed-callback final outcome (Q2/B-2).
 
 Full register: [`../11-project-management/18-open-questions-decisions.md`](../11-project-management/18-open-questions-decisions.md) (D1…D13 in DECISION-APPROVAL-REPORT) and review report Q1–Q11.
 

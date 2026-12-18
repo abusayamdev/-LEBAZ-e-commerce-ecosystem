@@ -8,8 +8,8 @@ export interface AuditInput {
   action: string;
   entityType: string;
   entityId: string;
-  before?: Record<string, number | string | null>;
-  after?: Record<string, number | string | null>;
+  before?: Record<string, number | string | boolean | null>;
+  after?: Record<string, number | string | boolean | null>;
   reason?: string;
   requestId: string;
 }
@@ -27,6 +27,17 @@ export async function writeAudit(input: AuditInput, session: ClientSession): Pro
               'inventoryVersion',
               'pricePoisha',
               'compareAtPoisha',
+              'code',
+              'type',
+              'value',
+              'minOrderPoisha',
+              'maxDiscountPoisha',
+              'startsAt',
+              'endsAt',
+              'totalLimit',
+              'perCustomerLimit',
+              'redeemedCount',
+              'isActive',
             ].includes(key),
           ),
         )

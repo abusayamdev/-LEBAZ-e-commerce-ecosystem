@@ -54,8 +54,8 @@ Actors: Guest, Customer, Super Admin, Admin/Ops, Picker/Packer (PROPOSED role, O
 | FR-AUTH-02 | Guest checkout + guest order tracking | MUST* | *PROPOSED (OQ-09) — MUST only if approved |
 | FR-AUTH-03 | Address book with BD division/district/upazila structure | MUST | Dataset source ⚠OQ-11 |
 | FR-CART-01 | Server cart for logged-in users; guest cart merge on login | SHOULD | ⚠OQ-09 |
-| FR-CHK-01 | Checkout: address, delivery charge by zone (server-computed), coupon (⚠OQ-33), payment choice, full BDT price breakup | MUST | Charges ⚠OQ-20; fields ⚠OQ-11 |
-| FR-CHK-02 | Promo/coupon validation and discount computation server-side only | MUST* | *If OQ-33 approved for v1 |
+| FR-CHK-01 | Checkout: address, delivery charge by zone (server-computed), coupon (AD-18 core), payment choice, full BDT price breakup | MUST | Charges ⚠OQ-20; fields ⚠OQ-11 |
+| FR-CHK-02 | Coupon validation and discount computation server-side only; one coupon per order, no stacking (AD-18) | MUST | Campaign discounts excluded; rejection-release remains OPEN |
 
 ### 3.3 Orders & fulfilment (discovery `07`, `10`)
 | ID | Requirement | Pri | Status |
@@ -108,4 +108,4 @@ Backend: Modular Monolith (PD-01 PROPOSED), REST `/api/v1` (PD-02 PROPOSED), Zod
 Every feature requires written acceptance criteria linked to its FR IDs in §3 **before** implementation begins (TESTING-STRATEGY §8 mandatory scenarios). Requirements marked ⚠ cannot be acceptance-tested until their OQ is decided — they stay visible, not silently dropped.
 
 ## 6. Open issues blocking acceptance
-OQ-05 (language), OQ-08/09 (auth/guest), OQ-11 (checkout fields), OQ-14 (reservation), OQ-17–OQ-23 (payments/delivery), OQ-26 (confirmation/fraud), OQ-27 (notifications), OQ-29 (returns), OQ-33 (promotions), OQ-38 (platforms). Full list: [`DECISIONS.md`](../11-project-management/DECISIONS.md).
+OQ-05 (language), OQ-08/09 (auth/guest), OQ-11 (checkout fields), OQ-14 (reservation), OQ-17–OQ-23 (payments/delivery), OQ-26 (confirmation/fraud), OQ-27 (notifications), OQ-29 (returns), OQ-33 remaining campaign/app-exclusive/rejection-release policy, OQ-38 (platforms). Full list: [`DECISIONS.md`](../11-project-management/DECISIONS.md).

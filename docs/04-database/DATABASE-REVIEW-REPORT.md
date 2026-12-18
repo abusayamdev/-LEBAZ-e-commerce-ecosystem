@@ -455,3 +455,7 @@ Re-audit of the v0.3-draft revised design (ERD 0.2-draft + Data Dictionary 0.3-d
 | DB-17…DB-30 (others) | 🟡 OPEN / DEFERRED-AT-FREEZE | Unchanged by revision; tracked in DATABASE-AUDIT-TRACKING.md |
 
 **Re-audit outcome: READY FOR OWNER FREEZE APPROVAL REVIEW** — i.e. the revised design may be presented for the owner's freeze decision (OD-21 sign-off at item level). It is **not frozen** by this re-audit: freeze still requires explicit owner approval of the v0.3-draft documents as-is (with Q1 rounding and B2/B3/B5 values either decided or explicitly deferred-as-config). Scenario re-check: S1/S4/S6 safe-by-design (unchanged); S2/S3/S5/S7/S8 now have specified safeguards (claim surface, CAS, movement keys, terminal guard) whose *implementation* is verified in PROMPT-020/021/033 tests, not by this paper audit.
+
+## 21. Owner approval addendum (2026-12-18)
+
+Subsequent explicit approvals AD-17/AD-18 resolve the owner-policy portions of DB-02 and DB-15: percent coupon discount is subtotal-level, half-up to nearest poisha, then capped; free shipping is a separate `shippingDiscountPoisha` while gross delivery remains visible; V1 permits one coupon/order with no stacking and releases redemption on cancellation/expiry exactly once. The release-on-rejection policy remains OPEN. PROMPT-018 implements pure pricing math and transaction-ready counter/release helpers; order-level integration and full transaction race coverage remain PROMPT-019 work. This addendum does not freeze the schema or resolve delivery-zone values (OQ-20).

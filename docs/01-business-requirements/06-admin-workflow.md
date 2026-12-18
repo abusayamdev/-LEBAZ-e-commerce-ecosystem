@@ -36,7 +36,7 @@ Returns queue ──► inspect ──► restock/write-off ──► refund/exc
 | Catalogue | Categories, products, variants/SKU, images, sizes/colours, prices, publish/unpublish, bulk stock/price edit (spreadsheet import/export usefulness — OQ-48) |
 | Inventory | Variant stock levels, adjustments with reason + audit, stock-in recording, low-stock threshold, count/stocktake support (`09`, OQ-12) |
 | Customers | Search by phone, order history, addresses, (account status/block flag for fraud — policy OQ-26) |
-| Promotions | Coupons/campaign discounts if enabled (`OQ-33`): code, value, validity, limits, usage report |
+| Promotions | V1 coupon management (AD-18): code, type/value, validity, configured limits, usage count; campaign/app-exclusive promotions remain OPEN (OQ-33) |
 | Returns/Refunds | Return requests queue, inspection outcome, exchange fulfilment, refund creation/approval (`11`) |
 | Content | Homepage banners/collections, announcement bar, CMS pages (delivery/return policy, about, contact) — simple fields, no full CMS in v1 (PROPOSED) |
 | Reports | Sales summary, product sales, stock/COD-outstanding, payment reconciliation lists; export CSV |

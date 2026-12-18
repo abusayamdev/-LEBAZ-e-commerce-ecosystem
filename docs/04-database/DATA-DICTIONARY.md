@@ -231,7 +231,7 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 
 ## 14. coupons
 
-(Only if promotions are approved for V1 — OQ-33 OPEN; design ready either way.)
+V1 coupon core approved by AD-18 (2026-12-18). Campaign discounts are out of this approval; configured numeric limit values have no invented defaults.
 
 | Field | Type | Req? | Default | Validation / notes |
 |---|---|---|---|---|
@@ -247,7 +247,7 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `isActive` | boolean | ✅ | `true` | |
 
 **Indexes:** `code` unique · `isActive+startsAt+endsAt`.
-**Business rules:** discount computed server-side only; stacking rules OPEN (OQ-33); coupon snapshot stored on the order. **Atomic protocol (DB-15):** placement transaction first conditionally increments `redeemedCount` only if `< totalLimit` and inside validity window (atomic update on the coupon doc); per-customer limit checked inside the same transaction after that increment (counting this customer's prior redeemed orders); redemption-release transitions on cancel/expire/reject decrement **exactly once** guarded by order `couponRedemptionCounted` flag — *which* terminal events release is Q10/OD-11 OPEN (do not implement a release choice until decided).
+**Business rules (AD-18):** server-computed; one coupon per order, no stacking; supported types `percent/flat/free_shipping`; coupon snapshot stored on order. Validity, `totalLimit`, and `perCustomerLimit` are coupon data; no numeric usage values are seeded. **Atomic protocol (DB-15):** placement transaction conditionally increments `redeemedCount` only if within the configured validity window and below `totalLimit`; per-customer limit is checked in the same transaction against that customer's prior redemptions. Cancellation or expiry releases one redemption exactly once, guarded by `orders.couponRedemptionCounted`. Release-on-rejection remains OPEN; do not release for rejection until decided. `minOrderPoisha` is compared with pre-discount merchandise subtotal; `maxDiscountPoisha` caps the computed coupon discount.
 
 ## 15. orders
 
@@ -272,9 +272,10 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `subtotalPoisha` | int | ✅ | — | = Σ line totals |
 | `discountPoisha` | int | ✅ | `0` | 0 ≤ discount ≤ subtotal |
 | `deliveryChargePoisha` | int | ✅ | — | ≥ 0; zone-derived gross charge, snapshotted |
-| `shippingDiscountPoisha` | int | ✅ | `0` | 0 ≤ shippingDiscount ≤ deliveryChargePoisha. **DB-02 proposed representation (pending OD-06 approval):** free-shipping value lives here so gross charge stays visible; alternative (delivery stored as 0) must not be mixed in |
-| `totalPoisha` | int | ✅ | — | = subtotal − discount − shippingDiscount + deliveryCharge (service invariant; percent-discount rounding mode TODO(OD-06) — never float) |
+| `shippingDiscountPoisha` | int | ✅ | `0` | 0 ≤ shippingDiscount ≤ deliveryChargePoisha. **AD-17 approved representation:** free-shipping value lives here so gross charge stays visible; never store delivery as 0 to represent the waiver |
+| `totalPoisha` | int | ✅ | — | = subtotal − discount − shippingDiscount + deliveryCharge. Percent discount is computed once on subtotal, rounded half-up to nearest poisha, then capped by `maxDiscountPoisha` (AD-17); integer arithmetic only |
 | `couponId` | ObjectId→coupons? | ❌ | null | + `couponSnapshot {code,type,value}` embedded? |
+| `couponRedemptionCounted` | boolean | ✅ | `false` | True only when placement incremented coupon `redeemedCount`; cancellation/expiry release decrements once and flips false in the same transaction. Rejection-release remains OPEN (AD-18 scope limit). |
 | `paymentMethod` | enum | ✅ | — | `cod / prepaid` (†OQ-17) |
 | `paymentStatus` | enum | ✅ | `cod_due`/`unpaid` by method | V1 enum in §23 — **no `partially_paid`** |
 | `fulfilmentStatus` | enum | ✅ | `pending_confirmation` | V1 enum in §23 |

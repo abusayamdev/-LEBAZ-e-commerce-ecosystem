@@ -12,7 +12,7 @@
 | ID | Sev | Finding | Tracking status | Owner approval needed? |
 |---|---|---|---|---|
 | DB-01 | 🔴 CRITICAL | Expiry claim surface (order-level `allocationStatus`) missing in schema docs | **REVISED-IN-DRAFT (v0.3)** — order-level claim surface + allocation-keyed index written into Data Dictionary §15/§24 + ERD §4; pending re-audit (PROMPT-003) | Yes — approve schema revision (technical fix, owner sign-off at freeze) |
-| DB-02 | 🔴 CRITICAL | Percent rounding + free-shipping representation undefined | **PARTIALLY REVISED** — `shippingDiscountPoisha` seam + equation written in (Data Dictionary §15) as PROPOSED; rounding mode itself still **OPEN (Q1/OD-06)** | **Yes — money policy (Q1)** |
+| DB-02 | 🔴 CRITICAL | Percent rounding + free-shipping representation undefined | **DESIGN UPDATED per AD-17** — `shippingDiscountPoisha` + total equation and subtotal-level half-up rounding/cap recorded in Data Dictionary §15; implementation/tests in PROMPT-018 | **Owner decision recorded; re-audit/freeze pending** |
 | DB-03 | 🔴 CRITICAL | Succeeded-charge guard frees after refund | **REVISED-IN-DRAFT (v0.3)** — terminal-state filter written into Data Dictionary §16; pending re-audit | Yes — approve guard redesign at freeze |
 | DB-04 | 🔴 CRITICAL | Audit redaction allowlist/blocklist undefined | **REVISED-IN-DRAFT (v0.3)** — normative allowlist/blocklist written into Data Dictionary §22; pending re-audit | Yes — approve redaction policy (security) |
 | DB-05 | 🔴 CRITICAL | Snapshot mutability carve-out + stable `lineId` missing | **REVISED-IN-DRAFT (v0.3)** — carve-out in §1 conventions + `lineId` on items/returns/reviews refs; pending re-audit | Yes — approve schema revision |
@@ -25,7 +25,7 @@
 | DB-12 | 🟠 HIGH | `cod_collected` event definition | UNRESOLVED | Yes — ops/finance definition (Q6) |
 | DB-13 | 🟠 HIGH | Guest-tracking enumeration | UNRESOLVED | Yes — guest credential rule (OQ-09) |
 | DB-14 | 🟠 HIGH | Retention/anonymization policy absent | UNRESOLVED | **Yes — legal decision (Q8/OQ-41)** |
-| DB-15 | 🟠 HIGH | Coupon limit race + redemption release | UNRESOLVED (release rule = Q10) | Yes — business rule (Q10) |
+| DB-15 | 🟠 HIGH | Coupon limit race + redemption release | **PARTIALLY RESOLVED per AD-18** — atomic limit guard and release-on-cancel/expiry approved; rejection-release remains OPEN; implementation/tests pending PROMPT-018/019 | **Partial owner decision recorded** |
 | DB-16 | 🟠 HIGH | `returns` under-specified | UNRESOLVED | Yes — approve full returns spec (policy Q6/OQ-29) |
 | DB-17 | 🟡 MEDIUM | Text + settlement indexes missing | UNRESOLVED | Technical — approve at freeze |
 | DB-18 | 🟡 MEDIUM | Variant lifecycle/SKU immutability | UNRESOLVED | Approve rules at freeze |

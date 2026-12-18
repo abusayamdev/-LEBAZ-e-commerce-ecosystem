@@ -54,7 +54,7 @@ erDiagram
 | `delivery_zones` | Zone defs (areas), chargePoisha, free-threshold config | Values ⚠OQ-20/21 — config data |
 | `couriers` / shipments | Courier partner ref, consignment/tracking id, COD amount, status sync refs | Partner ⚠OQ-23 |
 | `returns` | Return/exchange: lines, reason, photos refs, inspection outcome, refund link | Policy ⚠OQ-29 |
-| `coupons` | Code, type/value, validity, limits, usage counts | Only if OQ-33 v1 |
+| `coupons` | Code, type/value, validity, configured limits, usage counts | V1 coupon core approved AD-18; campaign rules remain OPEN |
 | `content` | Banners, collections, policy pages references | CMS-lite (PROPOSED) |
 | `notifications` | Dispatch log: channel, template, recipient ref, status | Provider ⚠OQ-27 |
 | `audit_logs` | Actor, action, entity, before/after, timestamp, requestId | Immutable to normal roles |

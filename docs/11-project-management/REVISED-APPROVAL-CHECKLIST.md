@@ -55,7 +55,7 @@
 - ☐ **G2.** Courier partner কোনটি? Delivery charge zone-wise? (OQ-20/23) — নাম/মান: ______
 - ☐ **G3.** Catalogue taxonomy ও size standard? Opening stock list দেবেন কবে? (OQ-06/07)
 - ☐ **G4.** Auth (phone OTP?) ও guest checkout? Checkout field তালিকা? (OQ-08/09/11) — *Update 2026-12-18: প্রযুক্তি হিসেবে **Better Auth APPROVED (AD-15)**; mechanism/session sub-decisions (OD-07) এখনো OPEN*
-- ☐ **G5.** Promotion/coupon v1-তে থাকবে? (OQ-33)
+- ☑ **G5 (partially resolved).** V1 coupon core approved AD-18; campaign/app-exclusive rules and release-on-rejection remain OPEN (OQ-33/OD-11).
 - ☐ **G6.** Returns/refund policy (window, কে খরচ দেবে, refund মাধ্যম)? (OQ-29)
 - ☐ **G7.** Legal/tax (invoice/VAT/privacy)? (OQ-41)
 - ☐ **G8.** Admin role ও refund approval limit? (OQ-44)

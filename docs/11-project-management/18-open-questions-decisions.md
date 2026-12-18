@@ -40,7 +40,7 @@
 | OQ-31 | N | Customer reviews/ratings in v1? Moderation? | **Proposed:** Phase 1.1 (trust vs moderation load). Photos in reviews OQ-30-linked. |
 | OQ-30 | N | Photo/video requirements: product video? customer return-evidence photos? | **Proposed:** product stills v1; return-evidence photos yes in `11` flow (optional-first). |
 | OQ-34 | N | Homepage/collection merchandising: manual curation by admin? "Bestseller" automatic? | **Proposed:** manual collections + auto bestseller sort (`12`). |
-| OQ-33 | B | Promotions in v1: coupons? campaign %/flat discounts? free-shipping promos? app-exclusive? | **Proposed:** coupon codes + simple %/flat campaign discounts in v1, server-computed (`14`); stacking rules owner-defined. None-assumed alternative = Phase 1.1. |
+| OQ-33 | B | Promotions in v1: coupons? campaign %/flat discounts? free-shipping promos? app-exclusive? | **Partially resolved by AD-18:** V1 coupons only (one/order, no stacking; percent/flat/free-shipping; configured validity/limits; release on cancel/expiry). Campaign discounts excluded. Release on rejection and campaign/app-exclusive policy remain OPEN; no numeric limit defaults. |
 | OQ-36 | N | Search expectations: typo tolerance (BN/EN)? Search analytics? | **Proposed:** v1 basic tokenised search + filters; dedicated search engine later (`17`). |
 | OQ-35 | N | Analytics/marketing: GA4? Meta Pixel? UTM capture? Consent banner? | **Proposed:** GA4 + Meta Pixel with consent notice; decide pre-launch (`12`). |
 

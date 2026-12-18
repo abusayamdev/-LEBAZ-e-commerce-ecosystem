@@ -35,12 +35,12 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 | OD-03 | Delayed-callback final resolution policy | OPEN | B+O+F | **A** | Admin-led contact/product resolution preferred; final rules open |
 | OD-04 | Payment gateway selection + fees/VAT + refund capability | OPEN | B+F+T | **B** | None selected |
 | OD-05 | Courier, delivery charges/coverage, COD-collected definition | OPEN | B+O+F | **B** | None selected |
-| OD-06 | Discount rounding + free-shipping representation | OPEN | B+F+T | **A** | None (tech rec exists) |
+| OD-06 | Discount rounding + free-shipping representation | APPROVED (AD-17) | B+F+T | **A** | Owner-approved rule in §5 |
 | OD-07 | Authentication, OTP & session strategy | OPEN | T+B | **A** | None (PD-09 proposes phone-OTP primary) |
 | OD-08 | Guest checkout + tracking credential | OPEN | B+T | **A** | None (PD-09 proposes guest allowed) |
 | OD-09 | Checkout fields + BD address dataset governance | OPEN | B+O | **A** (fields) / B (dataset) | None |
 | OD-10 | Catalogue taxonomy, size scales, colour vocabulary, opening stock | OPEN | B+O | **A** | None supplied yet |
-| OD-11 | Coupon policy (limits, stacking, redemption release) | OPEN | B+F | **A** (core) / C (values) | None (OD-06 math separate) |
+| OD-11 | Coupon policy (limits, stacking, redemption release) | APPROVED (AD-18 core; rejection release OPEN) | B+F | **A** (core) / C (values) | Core approved; rejection release remains OPEN |
 | OD-12 | Return & refund policy | OPEN | B+L+O | **D** (rail input to A) | None |
 | OD-13 | Reviews activation in V1 | OPEN | B+O | **C** | None (PD-13 proposes defer) |
 | OD-14 | Admin roles × permission matrix + refund limits/reviewers | OPEN | B+O+T | **A** (catalogue) / B (matrix values) | None |
@@ -80,8 +80,9 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 - **Status:** OPEN — **NOT SELECTED**। **Why:** checkout total, cash reconciliation, coverage — সব নির্ভর। **Recommended [TECH]:** charges config data হিসেবে; `cod_collected` = remittance received & matched (finance event) প্রস্তাব — logistics delivery আলাদা shipment status। **Alternatives:** manual tracking launch vs API-first; collected = delivery-confirmation (সরল, reconciliation ঝুঁকি — DB-12)। **Dependencies:** OD-04 (settlement), OD-12 (failed delivery), OD-09 (address zones)। **Decide now (B):** partner + zones/charges/coverage + collected সংজ্ঞা। **Deferrable (C):** ETA text, express options। **Refs:** Q6, OQ-20/21/22/23/25, PD-08/PD-10, DB-12/DB-17, B-5.
 
 ### OD-06 — Discount rounding + free-shipping representation
+- **Owner decision (AD-17, APPROVED 2026-12-18):** percent coupon discount is computed once on subtotal, rounded half-up to nearest poisha, then capped by `maxDiscountPoisha`; free shipping uses separate `shippingDiscountPoisha` while gross delivery remains visible. No campaign discount rule or delivery-charge amount is approved.
 - **সহজ বাংলায়:** ১০% ছাড়ে ভগ্নাংশ poisha হলে কত টাকা ছাড় দেখাবে; free delivery-র টাকা breakup-এ কীভাবে দেখাবে।
-- **Status:** OPEN (CRITICAL DB-02). **Recommended [TECH]:** percent subtotal-এর ওপর একবার, half-up to nearest poisha, তারপর cap; free shipping-এর জন্য আলাদা `shippingDiscountPoisha` field (gross delivery দৃশ্যমান)। **Alternatives:** per-line rounding / floor / delivery=0 snapshot — pros/cons Q1-এ বিস্তারিত (Decision Preparation Report)। **Dependencies:** OD-11 (coupon rules), OD-04 (gateway amount)। **Decide now (A):** rounding mode + level + free-shipping representation — money policy, freeze-এর আগে। **Deferrable:** কিছুই না (math freeze-এর অংশ)। **Refs:** Q1, OQ-33, PD-05/PD-10, DB-02/DB-22, B-8(part)।
+- **Status:** **APPROVED (AD-17, 2026-12-18).** Percent discount is once on subtotal, half-up nearest poisha, then capped; free shipping uses `shippingDiscountPoisha` while gross delivery remains visible. No campaign discount or charge amount approved.
 
 ### OD-07 — Authentication, OTP & session strategy
 - **সহজ বাংলায়:** গ্রাহক কীভাবে account খুলবে/ঢুকবে — phone OTP, password, নাকি Google/Facebook? Session কীভাবে থাকবে?
@@ -100,8 +101,9 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 - **Status:** OPEN — owner input এখনো আসেনি। **Why:** variant normalization (DB-06), SKU format, seed data — সব এখান থেকে। **Recommended [TECH]:** category অনুযায়ী size-scale config + colour master list + normalized keys (OD-21-এ schema fix)। **Alternatives:** global scale (অনমনীয়) / free text (DB-06 সমস্যা থেকে যায়)। **Dependencies:** OD-18 (BN/EN labels), OD-19 (images)। **Decide now (A):** taxonomy + scales + colour vocab + seed list দেওয়ার সময়সূচি। **Deferrable:** পরবর্তী season-এর catalogue সম্প্রসারণ। **Refs:** Q7, OQ-06/07/12, PD-03, DB-06/DB-18, B-6。
 
 ### OD-11 — Coupon policy
+- **Owner decision (AD-18, APPROVED 2026-12-18; core only):** V1 coupons included; one coupon/order, no stacking; percent/flat/free-shipping; validity and usage limits are per-coupon data without invented numeric defaults; redemption releases exactly once on cancel/expire. Campaign discounts excluded. **OPEN:** release-on-rejection semantics.
 - **সহজ বাংলায়:** Coupon/voucher থাকবে কিনা, কয়টা ব্যবহার করা যাবে, cancel হলে ফেরত পাওয়া যাবে কিনা।
-- **Status:** OPEN (math = OD-06)। **Why:** limits/stacking/release — pricing engine-এর scope ও counters-এর race (DB-15) এখান থেকে। **Recommended [TECH]:** simple rules first (একটি coupon/order, %/flat/free-shipping, validity+limits), release-on-cancel/expire symmetry (Q10 Option A)। **Alternatives:** campaign % discounts only / coupon-only / কোনোটাই না V1-তে। **Dependencies:** OD-06 (rounding), OD-03 (cancel flows)। **Decide now (A):** V1-তে থাকবে কিনা + core rules (limits, stacking, release)। **Deferrable (C):** campaign calendar, per-customer মান। **Refs:** Q10, OQ-33, PD-10, DB-15, B-8。
+- **Status:** **APPROVED (AD-18, 2026-12-18; core only).** V1 coupons: one/order, no stacking; percent/flat/free-shipping; validity and usage limits are configured per coupon; release exactly once on cancellation/expiry. Campaign discounts excluded. **OPEN:** rejection-release semantics.
 
 ### OD-12 — Return & refund policy
 - **সহজ বাংলায়:** পণ্য ফেরত দেওয়া যাবে কত দিনের মধ্যে, কে delivery খরচ দেবে, টাকা কীভাবে ফেরত যাবে।

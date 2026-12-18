@@ -38,7 +38,7 @@ flowchart TB
 
 - Route subtree guards are **UX only** — every admin API call is authorised server-side (`SECURITY-POLICY.md`).
 - `noindex`, excluded from sitemap; admin code/data must not leak into public bundles beyond a login shell.
-- Desktop-first responsive tables/forms (staff workflow, discovery `06`); modules: dashboard home, orders, catalogue, inventory, customers, (promotions ⚠OQ-33), returns, content, reports, settings, staff/audit.
+- Desktop-first responsive tables/forms (staff workflow, discovery `06`); modules: dashboard home, orders, catalogue, inventory, customers, coupon management (AD-18; campaigns remain ⚠OQ-33), returns, content, reports, settings, staff/audit.
 
 ## 4. Checkout architecture notes (critical path)
 

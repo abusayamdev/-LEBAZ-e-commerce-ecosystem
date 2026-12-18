@@ -56,11 +56,12 @@
 | Catalogue | CRUD `/admin/categories|products|variants`, image upload issuance (`POST /admin/media/upload-intent` †OQ-50), publish/unpublish |
 | Inventory | `GET /admin/inventory` (alerts), `POST /admin/inventory/stock-in`, `POST /admin/inventory/adjustments` (reason+audit) |
 | Payments/returns | `GET /admin/reconciliation`, `POST /admin/returns/:id/inspect|approve-refund|reject` (maker-checker †OQ-44) |
-| Settings/content | Zones/charges/thresholds/toggles, banners/collections, coupons †OQ-33, staff CRUD, audit log query, reports + CSV export |
+| Settings/content | Zones/charges/thresholds/toggles, banners/collections, coupons (AD-18 core), staff CRUD, audit log query, reports + CSV export |
+| Pricing (implemented draft) | `POST /checkout/quote` (server-read variant prices; delivery charge currently fails closed until OQ-20 zone configuration exists), permission-gated `/admin/coupons` CRUD |
 
 ## 3. Key request/response objects (outline only)
 
-- **Quote/order totals:** `{ subtotalPoisha, discountPoisha, deliveryChargePoisha, totalPoisha, currency:'BDT', zoneCode }` — always server-computed.
+- **Quote/order totals:** `{ subtotalPoisha, discountPoisha, shippingDiscountPoisha, deliveryChargePoisha, totalPoisha, currency:'BDT', zoneCode }` — always server-computed; percent coupon discount uses subtotal-level half-up rounding before cap (AD-17); one coupon/order, no stacking (AD-18).
 - **Order:** header (`DATA-DICTIONARY.md` §2.9) + snapshot items + status history summary + payment summary. Clients must treat snapshots as read-only display data.
 - **Stock state on variant:** `{ availableQty, availability: in_stock/low_stock/out_of_stock }` — exact-count exposure †OQ-13.
 
