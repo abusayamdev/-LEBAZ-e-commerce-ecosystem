@@ -2,7 +2,7 @@
 
 Customer mobile app — **Flutter + Dart** (stack APPROVED in brief). Platform scope PROPOSED: Android v1, iOS Phase 1.1 (OQ-38).
 
-**Status: stock Flutter template only** (moved here from the former `lebazapp/` folder, preserved as-is — the counter-app `lib/main.dart` is template code, not LEBAZ features). No business features exist yet. Architecture direction: `../../docs/03-architecture/MOBILE-ARCHITECTURE.md`.
+**Status: foundation + storefront home & bottom-nav shell** (owner-directed mobile home parity with the web mobile design). Catalogue listing/search, PDP, cart, checkout, auth, and admin features are not built yet — their routes render an honest placeholder page (`UnderConstructionPage`). Architecture direction: `../../docs/03-architecture/MOBILE-ARCHITECTURE.md`.
 
 ## Run (independent)
 
@@ -35,3 +35,10 @@ API configuration is passed at build/run time — see `.env.example` for the tem
 
 - Preserve the Dart package name (`lebazapp` in `pubspec.yaml`): template imports reference it. Renaming is a deliberate future change, not part of scaffolding.
 - App signing keys, store accounts, and Firebase are **OPEN** (OQ-39) — nothing is provisioned by this scaffold.
+
+## Home + bottom navigation (owner-directed, mobile parity with web)
+
+- **Shell** (`lib/features/shell/presentation/main_shell.dart`, `lib/core/router/app_router.dart`): GoRouter `StatefulShellRoute.indexedStack` with 5 bottom tabs — হোম `/`, শপ `/shop`, কার্ট `/cart`, ট্র্যাক `/track`, অ্যাকাউন্ট `/account` (labels from `AppStrings`). Nested placeholder routes keep the bottom bar: `/search`, `/wishlist`, `/product/:slug`, `/category/:slug`. Tab state survives switching (branch state preserved).
+- **Home** (`lib/features/home/`): domain models (Freezed: `HomeCategory`, `HomeProduct`, `HomeCatalogue`) + `HomeRepository` interface; data `HomeRepositoryImpl` (Dio) reads public `GET /catalog/categories` (top-level, max 8) and `GET /catalog/products?pageSize=8` in parallel and projects card fields — prices/availability verbatim from the API (lowest active variant price, compareAt only when higher, `isAvailable` boolean only; no discount % or stock math — OQ-33/OQ-13 OPEN). `HomeCubit` states: `HomeLoading` (static skeleton), `HomeLoaded` (pull-to-refresh), `HomeFailure` (retry). UI (`presentation/home_page.dart` + `widgets/`): compact top app bar (brand + search + wishlist), prominent search bar -> `/search?q=`, neutral dark brand hero (no offer claims — banner content awaits OQ-34), category tiles (4-col grid, 320dp-safe), "নতুন এসেছে" newest-products grid (2 columns, 4:5 image box, out-of-stock badge), designed empty/error states. Images use `Image.network` built-in caching (`RemoteImage`) — no extra caching package added.
+- **Theme & format seams**: `lib/core/theme/app_theme.dart` (neutral monochrome mirroring web shadcn tokens), `lib/core/format/currency.dart` `formatBdt()` (poisha -> ৳ with Bengali numerals; symbol/digit choice isolated — OD-18 OPEN), `lib/core/l10n/app_strings.dart` (bn/en dictionary, default bn per PROPOSED P-5).
+- **Tests** (`test/`): `widget_test.dart` (320dp layout, bottom nav, empty state, retry recovery, tab switch + product card push), `home_repository_test.dart` (API envelope mapping, locale fallback, pageSize), `currency_test.dart` (BDT formatting). The example feature/cubit from PROMPT-011 was removed (replaced by the real home).

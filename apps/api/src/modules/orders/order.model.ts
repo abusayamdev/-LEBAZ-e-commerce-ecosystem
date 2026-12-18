@@ -25,7 +25,10 @@ const orderLineSchema = new Schema(
 
 const addressSnapshotSchema = new Schema(
   {
-    recipientName: { type: String, required: true },
+    recipientName: {
+      type: String,
+      required: true,
+    },
     phone: { type: String, required: true },
     divisionBn: { type: String, required: true },
     divisionEn: { type: String, required: true },
@@ -66,20 +69,33 @@ const orderSchema = new Schema(
       enum: ['reserved', 'committed', 'released', 'expired'],
       default: 'reserved',
     },
-    subtotalPoisha: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
-    discountPoisha: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
+    subtotalPoisha: {
+      type: Number,
+      required: true,
+      min: 0,
+      validate: Number.isSafeInteger,
+    },
+    discountPoisha: {
+      type: Number,
+      required: true,
+      min: 0,
+      validate: Number.isSafeInteger,
+    },
+
     deliveryChargePoisha: {
       type: Number,
       required: true,
       min: 0,
       validate: Number.isSafeInteger,
     },
+
     shippingDiscountPoisha: {
       type: Number,
       required: true,
       min: 0,
       validate: Number.isSafeInteger,
     },
+    
     totalPoisha: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
     couponId: { type: Schema.Types.ObjectId },
     couponSnapshot: { type: couponSnapshotSchema },
