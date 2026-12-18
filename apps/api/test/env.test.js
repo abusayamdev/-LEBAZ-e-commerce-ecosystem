@@ -19,3 +19,9 @@ test('parseEnv rejects an invalid PORT', () => {
   assert.throws(() => parseEnv({ PORT: '70000' }));
   assert.throws(() => parseEnv({ PORT: 'not-a-number' }));
 });
+
+test('parseEnv rejects wildcard, malformed, and non-origin CORS entries', () => {
+  assert.throws(() => parseEnv({ CORS_ORIGINS: '*' }));
+  assert.throws(() => parseEnv({ CORS_ORIGINS: 'https://store.example/path' }));
+  assert.throws(() => parseEnv({ CORS_ORIGINS: 'javascript:alert(1)' }));
+});

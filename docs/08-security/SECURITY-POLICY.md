@@ -63,3 +63,7 @@ Applicable Bangladeshi legal duties (data protection, consumer, tax records), PC
 | NoSQL injection / XSS | Zod boundary validation + operator-object rejection (existing); output encoding + CSP headers on web |
 | Backup & recovery | Encrypted, restore-tested backups (values OPEN OQ-55); DB-30 archival mechanism pending retention decision (Q8) |
 | Sensitive retention | Schedule OPEN (Q8/DB-14) — implement markers/anonymization once decided, do not invent periods here |
+
+### Current API foundation implementation note
+
+`apps/api` applies baseline response security headers, an exact configured-origin CORS allowlist, a 100 KiB JSON body limit, and safe 400/413 parser-error envelopes. CORS does not grant credentialed requests; the web/Flutter session transport remains OPEN. HSTS is not emitted by the API process and must be configured at the TLS-terminating deployment layer. These technical controls do not resolve the remaining policy or database approval gates.

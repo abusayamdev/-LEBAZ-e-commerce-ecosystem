@@ -70,3 +70,7 @@ Pricing/discount expected values (OQ-20/21/33), auth flows (OQ-08), guest journe
 - Transaction abort mid-placement (forced failure) → no partial order/counters/ledger (replica-set txn test env required, DB-09/P-6).
 
 Database transaction & concurrency tests require replica-set-backed dev/staging (P-6) — single-node test runs do not count as evidence for these scenarios.
+
+### API security-foundation checks
+
+The API foundation suite verifies security headers, exact-origin CORS allow/deny behavior, constrained preflight methods/headers, request-ID correlation, and safe malformed/oversized JSON responses. It does not replace auth/RBAC, CSRF/session, injection, or pre-launch penetration testing.

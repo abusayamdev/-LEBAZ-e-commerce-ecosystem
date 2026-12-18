@@ -24,6 +24,23 @@ export function errorHandler(
     res.status(err.status).json(errorEnvelope(requestId, err.code, err.message));
     return;
   }
+  if (err && typeof err === 'object' && 'type' in err) {
+    const parserError = err as { type?: unknown };
+    if (parserError.type === 'entity.too.large') {
+      res
+        .status(413)
+        .json(
+          errorEnvelope(requestId, 'PAYLOAD_TOO_LARGE', 'Request body exceeds the allowed size'),
+        );
+      return;
+    }
+    if (parserError.type === 'entity.parse.failed') {
+      res
+        .status(400)
+        .json(errorEnvelope(requestId, 'INVALID_JSON', 'Request body must be valid JSON'));
+      return;
+    }
+  }
   console.error(
     JSON.stringify({
       level: 'error',

@@ -53,7 +53,7 @@ before(
       baseURL: 'http://localhost:4000',
       trustedOrigins: ['http://127.0.0.1:*'],
     });
-    server = createApp({ auth }).listen(0);
+    server = createApp({ auth, corsOrigins: (origin) => origin === baseUrl }).listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
   },

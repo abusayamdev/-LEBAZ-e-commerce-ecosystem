@@ -21,6 +21,8 @@ For development recompilation: `npm run dev` (tsc --watch), restart `node dist/s
 
 Copy `.env.example` to `.env` for local values. Never commit secrets (`.env` is gitignored). The server loads `.env` via dotenv in development; production uses real environment/secret-manager values. When `MONGODB_URI` is set the server connects at startup (replica-set required for transactions); without it, it boots health-only with a warning. Transaction tests use a dedicated `lebaz_txn_test` database (dropped after run) — see `test/transaction.test.js` header for the harness choice.
 
+`CORS_ORIGINS` is a comma-separated exact-origin allowlist (HTTP(S) scheme + host + optional port only); wildcard, paths, credentials and unlisted browser origins are rejected. Cross-origin cookies are not enabled while session transport remains OPEN. JSON request bodies are limited to 100 KiB. TLS/HSTS is owned by the eventual TLS-terminating deployment layer.
+
 ## Layout
 
 | Path                                       | Purpose                                                                |

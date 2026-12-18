@@ -3,8 +3,10 @@ import { toNodeHandler } from 'better-auth/node';
 
 import { getHealth } from './health';
 import type { Auth } from './lib/auth';
+import { corsMiddleware } from './middleware/cors';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
 import { getRequestId, requestIdMiddleware } from './middleware/request-id';
+import { securityHeadersMiddleware } from './middleware/security-headers';
 import { registerCatalogRoutes } from './modules/catalog/catalog.routes';
 import { registerCartRoutes } from './modules/cart/cart.routes';
 import { registerIdentityRoutes } from './modules/identity/identity.routes';
@@ -19,18 +21,19 @@ import { registerOrderAdminRoutes } from './modules/orders/orders-admin.routes';
  * structured request logging, /health + /ready, envelope error handling.
  * No business routes yet.
  */
-export function createApp(options: { auth?: Auth } = {}): Express {
+export function createApp(
+  options: {
+    auth?: Auth;
+    corsOrigins?: readonly string[] | ((origin: string) => boolean);
+  } = {},
+): Express {
   const app = express();
   app.disable('x-powered-by');
-  // Better Auth handler MUST be mounted before body parsing (it reads the
-  // raw request stream itself) — official Express integration pattern.
-  if (options.auth) {
-    app.all('/api/auth/*', toNodeHandler(options.auth) as never);
-  }
-  app.use(express.json());
+  app.use(securityHeadersMiddleware);
   app.use(requestIdMiddleware);
 
-  // Structured request log (one JSON line per response; no bodies/secrets).
+  // Log metadata only; request bodies, credentials, and provider payloads are
+  // deliberately excluded from application logs.
   app.use((req, res, next) => {
     const start = Date.now();
     res.on('finish', () => {
@@ -48,6 +51,14 @@ export function createApp(options: { auth?: Auth } = {}): Express {
     });
     next();
   });
+  app.use(corsMiddleware(options.corsOrigins));
+
+  // Better Auth handler MUST be mounted before body parsing (it reads the
+  // raw request stream itself) — official Express integration pattern.
+  if (options.auth) {
+    app.all('/api/auth/*', toNodeHandler(options.auth) as never);
+  }
+  app.use(express.json({ limit: '100kb' }));
 
   app.get('/health', (_req, res) => {
     res.json(getHealth());
