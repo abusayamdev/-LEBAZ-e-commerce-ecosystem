@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document | DECISIONS.md |
-| Version | 0.6 (2026-12-18: OD-07 login/session subset + OD-14 admin redirect subset approved as AD-22/AD-23; see §1/§5) |
+| Version | 0.7 (2026-12-18: OD-14 catalogue permission subset approved as AD-24; see §1/§5) |
 | Date | 2026-12-18 |
 | Rule | **APPROVED** only where the original brief decides it **or the owner explicitly approves it in §5**. Everything else marked PROPOSED remains PROPOSED until explicit owner approval is recorded here. Technical recommendations are never approval (AD-09). |
 
@@ -34,6 +34,7 @@
 | AD-21 | **OQ-20 — Delivery configuration seam:** delivery charges are server-side configuration, resolved from the saved address; no zones, mappings, monetary amounts, thresholds, or cancellation/return refund rules are approved. Missing mapping/config must fail closed. | Owner-approved 2026-12-18 |
 | AD-22 | **OD-07 / OQ-08 — V1 customer authentication subset:** Better Auth email/password sign-in; sign-up collects required name, email, phone number, and password. Phone is profile/contact data, not an OTP/login factor; OTP is deferred. Web/API session transport is Better Auth Bearer token; web stores the token in `localStorage` (owner-selected). **Scope limit:** social login, OTP/provider, phone-only login, token rotation/revocation/expiry policy, and production XSS/security acceptance remain OPEN or require review; this does not freeze the draft database design. | Owner-approved 2026-12-18 |
 | AD-23 | **OD-14 — Admin dashboard UX routing subset:** after authentication, exact backend roles `admin` and `super_admin` route to `/admin`; other roles receive no admin-dashboard access. This is UX routing only, grants no permissions, and approves no role-permission matrix, staff provisioning, MFA, or admin operation policy. API-side deny-by-default authorization remains mandatory. | Owner-approved 2026-12-18 |
+| AD-24 | **OD-14 — Catalogue permission subset:** the roles `admin` and `super_admin` are granted the backend permissions `catalog:read` and `catalog:manage` (view + create/update/publish/archive categories, brands, products, and variants). **Scope limit:** no other permission code (inventory, coupons, roles, settings, shipping, orders, refunds), role, staff provisioning, or MFA is approved here; the rest of the permission matrix remains OPEN under OD-14/OQ-44. | Owner-approved 2026-12-18 |
 
 ## 2. Proposed decisions (awaiting owner approval — do not treat as approved)
 
@@ -84,6 +85,7 @@ Marketplace tenancy fields "just in case" · timed cart stock holds · manual wa
 | 2026-12-18 | OQ-20 / AD-21 | Build a server-side delivery config seam resolved using saved address; no zone/mapping/charge values or refund policy approved; fail closed if config is missing | **APPROVED (config seam only)** | DECISIONS §1/§5, OQ log, DATA-DICTIONARY, API-SPEC, CURRENT-STATUS |
 | 2026-12-18 | OD-07 / AD-22 | "email password but phone number must be taken" — V1 uses email/password login; signup requires name, email, phone, and password; OTP is not needed now and is deferred. Owner selected Bearer session token and localStorage persistence for the web client. | **APPROVED (specified subset only)** | DECISIONS §1/§5, OWNER-DECISION-PACK OD-07, WEB-ARCHITECTURE, SECURITY-POLICY, API-SPECIFICATION, DATA-DICTIONARY; session token/security and DB mapping remain subject to audit |
 | 2026-12-18 | OD-14 / AD-23 | "admin + super_admin" — after login route these exact roles to the separate admin dashboard. | **APPROVED (dashboard routing only)** | DECISIONS §1/§5, OWNER-DECISION-PACK OD-14, WEB-ARCHITECTURE, SECURITY-POLICY; permissions matrix and staff policy remain OPEN |
+| 2026-12-18 | OD-14 / AD-24 | "admin + super_admin" — grant these two roles the catalogue permissions `catalog:read` and `catalog:manage` so they can add/manage products. | **APPROVED (catalogue permission subset only)** | DECISIONS §1/§5, OWNER-DECISION-PACK OD-14; all other permission codes/roles/matrix remain OPEN |
 
 > **Partial-approval note (2026-12-18, updated for B6):** Parent decision **P-2 / C-02 (inventory policy) is NOT approved as a whole.** Only components **B1, B4 and B6** are approved (AD-11/AD-12/AD-13 above). Still **OPEN/PROPOSED**: **B2** prepaid reservation TTL, **B3** COD confirmation SLA, **B5** delayed payment callback resolution policy (owner preference for admin-led communication/product resolution noted — **not** an approval of B5). Approving B1/B4/B6 approves no other PD, OQ, business policy, or technical recommendation.
 

@@ -43,7 +43,7 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 | OD-11 | Coupon policy (limits, stacking, redemption release) | APPROVED (AD-18 core; rejection release OPEN) | B+F | **A** (core) / C (values) | Core approved; rejection release remains OPEN |
 | OD-12 | Return & refund policy | OPEN | B+L+O | **D** (rail input to A) | None |
 | OD-13 | Reviews activation in V1 | OPEN | B+O | **C** | None (PD-13 proposes defer) |
-| OD-14 | Admin roles × permission matrix + refund limits/reviewers | **PARTIALLY APPROVED (AD-23)** | B+O+T | **A** (catalogue) / B (matrix values) | `admin` + `super_admin` route to `/admin` (UX routing only); permission matrix, packer scope, MFA, refund roles/limits remain open. |
+| OD-14 | Admin roles × permission matrix + refund limits/reviewers | **PARTIALLY APPROVED (AD-23 + AD-24)** | B+O+T | **A** (catalogue) / B (matrix values) | `admin` + `super_admin` route to `/admin` (UX) and hold `catalog:read` + `catalog:manage`. Permission matrix (other codes), packer scope, MFA, refund roles/limits remain open. |
 | OD-15 | Hybrid-review risk thresholds | OPEN | B+O | **C** | Hybrid model preferred (P-3, unapproved); thresholds none |
 | OD-16 | Hosting tier/region/budget (Atlas/managed Mongo) | OPEN | F+T | **B** | Managed replica-set Mongo preferred (P-6, unapproved) |
 | OD-17 | Retention/anonymization + legal/invoice/VAT/privacy | OPEN | L+F | **D** (marker hook: A) | None |
@@ -117,7 +117,8 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 ### OD-14 — Admin roles, permission matrix, refund limits
 - **সহজ বাংলায়:** কে কোন কাজ করতে পারবে (owner/admin/packer), বড় refund কে অনুমোদন করবে, কারা review করবে।
 - **Owner decision (AD-23, APPROVED subset 2026-12-18):** after authentication, exact roles `admin` and `super_admin` route to `/admin`; this is UX routing only and grants no permission.
-- **Status:** **PARTIALLY APPROVED (AD-23, 2026-12-18).** Only the UX destination mapping `admin` + `super_admin` → `/admin` after sign-in is approved. **OPEN:** permission catalogue/matrix, packer scope, staff assignment/provisioning, MFA, refund maker-checker roles and limits (DB-26/OQ-44). Backend must keep deny-by-default RBAC.
+- **Owner decision (AD-24, APPROVED subset 2026-12-18):** roles `admin` and `super_admin` hold `catalog:read` + `catalog:manage` (view/create/update/publish/archive categories, brands, products, variants).
+- **Status:** **PARTIALLY APPROVED (AD-23 + AD-24, 2026-12-18).** `/admin` routing for admin/super_admin + catalogue permissions for those two roles are approved. **OPEN:** the rest of the permission matrix (inventory/coupons/roles/settings/shipping/orders/refunds codes), packer scope, staff assignment/provisioning, MFA, refund maker-checker roles and limits (DB-26/OQ-44). Backend must keep deny-by-default RBAC.
 
 ### OD-15 — Hybrid-review risk thresholds
 - **সহজ বাংলায়:** কোন order গুলো মানুষকে দেখতে হবে (দাম কত হলে, এক phone থেকে কতগুলো হলে)।
