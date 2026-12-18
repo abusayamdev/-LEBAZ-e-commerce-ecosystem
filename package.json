@@ -1,0 +1,19 @@
+{
+  "name": "lebaz-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LEBAZ monorepo root — orchestration scripts only. Each app/package installs and builds independently (per-package lockfiles).",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build:contracts": "npm --prefix packages/api-contracts run build",
+    "build:api": "npm --prefix apps/api run build",
+    "build:web": "npm --prefix apps/web run build",
+    "build:all": "npm run build:contracts && npm run build:api && npm run build:web",
+    "test:contracts": "npm --prefix packages/api-contracts test",
+    "test:api": "npm --prefix apps/api test",
+    "test:shared-config": "npm --prefix packages/shared-config test",
+    "test:all": "npm run test:contracts && npm run test:api && npm run test:shared-config"
+  }
+}

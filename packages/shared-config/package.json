@@ -1,0 +1,15 @@
+{
+  "name": "@lebaz/shared-config",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared TypeScript/Prettier/editor configuration for LEBAZ apps. Scaffold only — no decisions are frozen by this package.",
+  "exports": {
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./prettier.config.cjs": "./prettier.config.cjs"
+  },
+  "scripts": {
+    "build": "node -e \"JSON.parse(require('fs').readFileSync('tsconfig/base.json','utf8')); console.log('shared-config OK')\"",
+    "test": "node -e \"const b=JSON.parse(require('fs').readFileSync('tsconfig/base.json','utf8')); if(!b.compilerOptions || b.compilerOptions.strict!==true) process.exit(1); console.log('shared-config test OK')\"",
+    "typecheck": "npm test"
+  }
+}

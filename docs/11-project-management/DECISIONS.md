@@ -1,0 +1,78 @@
+# LEBAZ — Decisions Register (ADR-style)
+
+| Field | Value |
+|---|---|
+| Document | DECISIONS.md |
+| Version | 0.4 (2026-12-18: approvals A1, A2, B1, B4, B6 + owner inputs B2/B3/B5 recorded — see §1 AD-09…AD-13, §5) |
+| Date | 2026-12-18 |
+| Rule | **APPROVED** only where the original brief decides it **or the owner explicitly approves it in §5**. Everything else marked PROPOSED remains PROPOSED until explicit owner approval is recorded here. Technical recommendations are never approval (AD-09). |
+
+## 1. Approved decisions (brief-confirmed + explicitly owner-approved)
+
+| ID | Decision | Source |
+|---|---|---|
+| AD-01 | Business: fashion e-commerce, **single-vendor** model | Brief |
+| AD-02 | Market **Bangladesh**, currency **BDT** | Brief |
+| AD-03 | Backend: **Node.js + Express.js + TypeScript** | Brief |
+| AD-04 | Database: **MongoDB with Mongoose** | Brief |
+| AD-05 | Web + Admin: **Next.js + TypeScript** (one application per brief wording) | Brief |
+| AD-06 | Mobile app: **Flutter + Dart** | Brief |
+| AD-07 | Customer website follows a **mobile-first** strategy | Brief |
+| AD-08 | Three independent applications sharing one backend/API system | Brief (system structure) |
+| AD-09 | **A1 — Explicit approval process:** no decision becomes APPROVED without explicit owner approval; architect/agent recommendations are never owner approval | Owner-approved 2026-12-18 (checklist A1) |
+| AD-10 | **A2 — Individual approval only:** PD-01…PD-15 and other proposals reviewed individually; **no blanket approval**; each classified APPROVED / PROPOSED / OPEN | Owner-approved 2026-12-18 (checklist A2) |
+| AD-11 | **B1 — Atomic inventory reservation at checkout** for COD and prepaid; must prevent overselling under simultaneous purchase attempts. **Scope limit:** reservation TTL, COD confirmation SLA, expiry policy, and delayed-callback outcome are **not** decided by this approval (checklist B2/B3/B5 OPEN) | Owner-approved 2026-12-18 (checklist B1; component of P-2/C-02 only) |
+| AD-12 | **B4 — Prepaid allocation rules:** verified successful prepaid → commit existing reservation; failed prepaid → release; expired prepaid → release per approved expiry/concurrency rules. **Scope limit:** COD allocation-commit timing and delayed-callback-after-expiry handling are **not** decided by this approval (checklist B5 OPEN) | Owner-approved 2026-12-18 (checklist B4; component of P-2/C-02 only) |
+| AD-13 | **B6 — Valid inventory allocation required for order confirmation:** successful payment alone must never automatically confirm an order; a valid allocation is mandatory before confirmation. If payment succeeds after the original reservation expires → order enters `paid_but_unallocated`; admin must contact the customer; if the customer accepts waiting for stock or an alternative product, backend must perform a **new atomic reservation** before confirming. Never bypass inventory validation or permit overselling. **Scope limit:** the final delayed-callback resolution policy (B5) remains OPEN — the owner's admin-led communication/product-resolution preference does **not** approve B5 | Owner-approved 2026-12-18 (checklist B6; component of P-2/C-02 only) |
+
+## 2. Proposed decisions (awaiting owner approval — do not treat as approved)
+
+| ID | Proposal | Rationale (short) | Linked OQ |
+|---|---|---|---|
+| PD-01 | Modular-monolith backend (no microservices v1) | Team size, single-vendor scope | OQ-49 context |
+| PD-02 | REST/JSON `/api/v1` + OpenAPI contract | Simplicity, Flutter/Next parity | OQ-49 |
+| PD-03 | Product→Variant/SKU; stock/price per variant | Fashion variants (size×colour) | OQ-06/07 |
+| PD-04 | Separate fulfilment & payment statuses on orders | COD/prepaid asymmetry | OQ-17/18 |
+| PD-05 | Money as integer poisha; snapshots on orders; payment ledger | Float safety, history integrity | — (tech.) |
+| PD-06 | Reservation: prepaid→payment success, COD→confirmation | Discovery `09` recommendation — **timing superseded by AD-11 (B1 checkout reservation); PD-06 as written is NOT approved, retained as history** | **OQ-14** |
+| PD-07 | COD + prepaid (customer choice), one aggregator | BD market fit | OQ-17/OQ-18 |
+| PD-08 | Third-party courier, manual tracking acceptable at launch | Cost/scope; API phase 1.1 | OQ-23 |
+| PD-09 | Phone-OTP-primary auth; guest checkout allowed | BD identity norms | OQ-08/OQ-09 |
+| PD-10 | Config-driven zones/charges/thresholds/timers (data, not code) | Policies stay undecided safely | OQ-20/21/26 |
+| PD-11 | Hosted gateway pages; LEBAZ stores no card data; webhook = truth | Security/PCI scope | OQ-18 |
+| PD-12 | Android-first Flutter; iOS Phase 1.1 | BD device share, budget | OQ-38 |
+| PD-13 | Reviews, PWA, partial advance, loyalty → later phases | MVP scope protection | OQ-31/37/17 |
+| PD-14 | Managed hosting near BD (e.g. SG region), replica-set MongoDB | Latency + transaction support | OQ-50 |
+| PD-15 | Stateless API, deny-by-default RBAC, audit-everything-sensitive | Security/scale baseline | OQ-44/52 |
+
+## 3. Open questions (blocking `B` / non-blocking `N`)
+
+Full text of every question, options and proposed defaults lives in discovery [`18-open-questions-decisions.md`](18-open-questions-decisions.md) and is **not duplicated** here (single source of truth). Blocking set: OQ-01–05, OQ-06/07, OQ-08/09, OQ-11, OQ-14, OQ-17–OQ-23, OQ-26, OQ-27, OQ-29, OQ-33, OQ-38, OQ-40, OQ-41, OQ-44. Non-blocking: OQ-10, OQ-12/13/15, OQ-21, OQ-24/25, OQ-28, OQ-30–32, OQ-34–37, OQ-39, OQ-42, OQ-43, OQ-45–48, OQ-49–55.
+
+**Language fork (OQ-05)** deserves explicit owner attention: EN-only v1 vs bilingual EN+BN changes `SRS` acceptance, web/app i18n architecture, content production, and test scope. Discovery proposes bilingual-if-budget with EN-ready guardrails — still a proposal.
+
+## 4. Decisions explicitly rejected/deferred in discovery (PROPOSED non-goals)
+
+Marketplace tenancy fields "just in case" · timed cart stock holds · manual wallet-transfer as systemised flow · microservices/GraphQL/Kafka in v1 · offline order queue · multi-warehouse stock dimensionality · reviews/PWA in v1. Revisit only via new decision entries.
+
+## 5. Approval log (owner completes)
+
+| Date | ID(s) | Owner decision (own words) | New status | Docs to update |
+|---|---|---|---|---|
+| 2026-12-18 | A1 (AD-09) | No decision may become APPROVED unless the project owner explicitly approves it. Technical recommendations must never be treated as owner approval. | **APPROVED** | DECISIONS §1/§5, checklist A1, CURRENT-STATUS §11 |
+| 2026-12-18 | A2 (AD-10) | PD-01…PD-15 and other proposed decisions reviewed individually. No blanket approval. Each classified APPROVED / PROPOSED / OPEN. | **APPROVED** | DECISIONS §1/§5, checklist A2, CURRENT-STATUS §11 |
+| 2026-12-18 | B1 (AD-11) | Inventory atomically reserved during checkout for COD and prepaid; must prevent overselling under simultaneous attempts. (TTL, COD SLA, expiry policy, delayed-callback outcome NOT decided.) | **APPROVED (model only)** | DECISIONS §1/§5, checklist B1, CURRENT-STATUS §11 |
+| 2026-12-18 | B4 (AD-12) | Verified successful prepaid → commit existing reservation; failed prepaid → release; expired prepaid → release per approved expiry/concurrency rules. (COD commit timing + delayed-callback handling NOT decided.) | **APPROVED (prepaid rules only)** | DECISIONS §1/§5, checklist B4, CURRENT-STATUS §11 |
+| 2026-12-18 | B6 (AD-13) | Successful payment alone must never automatically confirm an order; valid inventory allocation is mandatory before confirmation. Payment succeeding after reservation expiry → `paid_but_unallocated`; admin contacts customer; if customer accepts waiting/alternative product, backend performs a new atomic reservation before confirming. Never bypass inventory validation or permit overselling. (Final delayed-callback resolution policy B5 remains OPEN.) | **APPROVED** | DECISIONS §1/§5, checklist B6, CURRENT-STATUS §11 |
+
+> **Partial-approval note (2026-12-18, updated for B6):** Parent decision **P-2 / C-02 (inventory policy) is NOT approved as a whole.** Only components **B1, B4 and B6** are approved (AD-11/AD-12/AD-13 above). Still **OPEN/PROPOSED**: **B2** prepaid reservation TTL, **B3** COD confirmation SLA, **B5** delayed payment callback resolution policy (owner preference for admin-led communication/product resolution noted — **not** an approval of B5). Approving B1/B4/B6 approves no other PD, OQ, business policy, or technical recommendation.
+
+> **Owner inputs recorded 2026-12-18 (NOT approvals — all remain OPEN):**
+> - **B2:** 15 minutes was technically recommended for prepaid TTL; owner has **not** formally approved it. Gateway timeout compatibility must be checked before finalizing.
+> - **B3:** Owner selected **24 hours as the preferred** COD confirmation duration; exact timer semantics (24 elapsed calendar hours vs another operational interpretation) **not yet confirmed**.
+> - **B5:** Owner preference is **admin-led customer communication and product resolution** rather than automatic refund for delayed callbacks; exact final refund/consent/delivery/settlement rules remain OPEN.
+> - **Media hosting:** owner statement (2026-12-18) that images will be hosted on **ImgBB** — recorded as owner-directed PROPOSED in `03-architecture/TECHNOLOGY-STACK.md` §4; verification (API key server-side handling, privacy/expiry/deletion, limits, cost) required before any selection approval. Providers (gateway/courier/hosting) remain NOT SELECTED.
+
+## 6. Change rule
+
+Any future flip of an AD requires a new entry superseding it (never silent edit), with impact analysis on dependent documents listed in `CURRENT-STATUS.md` traceability.

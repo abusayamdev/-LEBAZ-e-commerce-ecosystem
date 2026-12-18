@@ -1,0 +1,49 @@
+# Dependencies & builds
+node_modules/
+dist/
+.next/
+out/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+
+# Environment & secrets (templates *.example are committed instead)
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.local
+
+# Logs & OS/editor noise
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Flutter/Android/iOS generated
+android/app/build/
+ios/Pods/
+ios/.symlinks/
+**/*.g.dart
+
+# Misc
+coverage/
+.turbo/
+.vercel/
+
+# IDE / generated platform files (do not commit)
+*.iml
+**/local.properties
+.gradle/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+ios/Runner/GeneratedPluginRegistrant.*
+next-env.d.ts
+*.apk
+*.aab
+
+# Local tooling state
+.lebazapp.iml
