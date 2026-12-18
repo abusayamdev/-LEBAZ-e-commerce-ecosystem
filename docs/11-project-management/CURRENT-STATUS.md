@@ -244,3 +244,7 @@ Implemented the first storefront shopping milestone on `feat/web-storefront-cata
 ## 17. Product Detail Page (2026-12-18)
 
 Implemented a responsive read-only product detail view at `/product/[slug]`: public product data, gallery thumbnails, server-provided variant price/availability, variant selection, localized descriptions, fabric/care details, and an optional size chart. All catalogue reads remain server-cached; no client price/stock computation or invented delivery preview was added. Cart/buy-now actions are intentionally not wired: the current web auth/session transport and guest-purchase policy remain OPEN, while the cart API is authenticated-only. Verification: web typecheck, lint, targeted Prettier check, and production build pass; browser smoke check confirmed the graceful product-catalogue-unavailable state with no console errors.
+
+## 18. Auth/Session + Admin Redirect Decisions (2026-12-18)
+
+Owner approved two auth sub-decisions (recorded as AD-22/AD-23 in `DECISIONS.md`): (1) V1 email/password login; signup requires name/email/phone/password; phone is contact data, not an OTP factor; OTP deferred; web/API uses Better Auth Bearer token persisted in `localStorage`. (2) Exact roles `admin` and `super_admin` route to `/admin` after login (UX routing only). Still OPEN: token lifetime/rotation/revocation, account recovery, social/OTP, Flutter transport, XSS/token-theft hardening, and the admin role-permission matrix. Web login/signup + admin redirect implementation follows.

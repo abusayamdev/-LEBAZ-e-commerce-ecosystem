@@ -36,14 +36,14 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 | OD-04 | Payment gateway selection + fees/VAT + refund capability | OPEN | B+F+T | **B** | None selected |
 | OD-05 | Courier, delivery charges/coverage, COD-collected definition | OPEN | B+O+F | **B** | None selected |
 | OD-06 | Discount rounding + free-shipping representation | APPROVED (AD-17) | B+F+T | **A** | Owner-approved rule in §5 |
-| OD-07 | Authentication, OTP & session strategy | OPEN | T+B | **A** | None (PD-09 proposes phone-OTP primary) |
+| OD-07 | Authentication, OTP & session strategy | **PARTIALLY APPROVED (AD-22)** | T+B | **A** | V1 email/password; signup requires name/email/phone/password; OTP deferred; Bearer session token stored in web localStorage. Token lifetime/revocation/security review still open. |
 | OD-08 | Guest checkout + tracking credential | OPEN | B+T | **A** | None (PD-09 proposes guest allowed) |
 | OD-09 | Checkout fields + BD address dataset governance | OPEN | B+O | **A** (fields) / B (dataset) | None |
 | OD-10 | Catalogue taxonomy, size scales, colour vocabulary, opening stock | OPEN | B+O | **A** | None supplied yet |
 | OD-11 | Coupon policy (limits, stacking, redemption release) | APPROVED (AD-18 core; rejection release OPEN) | B+F | **A** (core) / C (values) | Core approved; rejection release remains OPEN |
 | OD-12 | Return & refund policy | OPEN | B+L+O | **D** (rail input to A) | None |
 | OD-13 | Reviews activation in V1 | OPEN | B+O | **C** | None (PD-13 proposes defer) |
-| OD-14 | Admin roles × permission matrix + refund limits/reviewers | OPEN | B+O+T | **A** (catalogue) / B (matrix values) | None |
+| OD-14 | Admin roles × permission matrix + refund limits/reviewers | **PARTIALLY APPROVED (AD-23)** | B+O+T | **A** (catalogue) / B (matrix values) | `admin` + `super_admin` route to `/admin` (UX routing only); permission matrix, packer scope, MFA, refund roles/limits remain open. |
 | OD-15 | Hybrid-review risk thresholds | OPEN | B+O | **C** | Hybrid model preferred (P-3, unapproved); thresholds none |
 | OD-16 | Hosting tier/region/budget (Atlas/managed Mongo) | OPEN | F+T | **B** | Managed replica-set Mongo preferred (P-6, unapproved) |
 | OD-17 | Retention/anonymization + legal/invoice/VAT/privacy | OPEN | L+F | **D** (marker hook: A) | None |
@@ -86,7 +86,8 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 
 ### OD-07 — Authentication, OTP & session strategy
 - **সহজ বাংলায়:** গ্রাহক কীভাবে account খুলবে/ঢুকবে — phone OTP, password, নাকি Google/Facebook? Session কীভাবে থাকবে?
-- **Status:** OPEN. PD-09 (phone-OTP primary) শুধু প্রস্তাব। **Why:** users/sessions schema, OTP খরচ ও নিরাপত্তা, web+Flutter দুটোতেই session mechanism মিলতে হবে। **Recommended [TECH]:** phone-OTP primary + refresh-session (hash-only) ধরে design এগিয়ে রাখুন; চূড়ান্ত mechanism compatibility review-এর পর (web cookie vs bearer — SECURITY §8)। **Alternatives:** email+password / social-only / combo — pros/cons: OTP = BD-তে সহজ কিন্তু SMS খরচ ও abuse risk; password = খরচ নেই কিন্তু ভুলে যাওয়া/recovery ঝামেলা। **Dependencies:** OD-08 (guest), SMS provider (OQ-27), OD-14 (admin auth/MFA)। **Decide now (A):** primary mechanism + session model। **Deferrable (C):** social login যোগ করা। **Refs:** OQ-08/27/32, PD-09, DB-20/DB-29, B-7(part)।
+- **Owner decision (AD-22, APPROVED subset 2026-12-18):** V1 email/password sign-in; signup requires name, email, phone, and password. Phone is contact/profile data, not an OTP/login factor; OTP deferred. Web/API uses Better Auth Bearer session token; web persists it in localStorage (owner-selected).
+- **Status:** **PARTIALLY APPROVED (AD-22, 2026-12-18).** V1 email/password login; signup requires name/email/phone/password; OTP deferred; Bearer session token stored in web localStorage. **Still OPEN / requires review:** Flutter transport, token expiry/rotation/revocation, account recovery, rate limits, social providers, MFA, XSS/token-theft mitigations, and the Better Auth session↔draft-schema mapping (see DB re-audit gate).।
 
 ### OD-08 — Guest checkout & tracking credential
 - **সহজ বাংলায়:** Account না খুলেই কি order করা যাবে? Guest হলে order tracking কী দিয়ে হবে?
@@ -115,7 +116,8 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 
 ### OD-14 — Admin roles, permission matrix, refund limits
 - **সহজ বাংলায়:** কে কোন কাজ করতে পারবে (owner/admin/packer), বড় refund কে অনুমোদন করবে, কারা review করবে।
-- **Status:** OPEN. **Why:** RBAC catalogue/matrix ছাড়া authorization test করা যায় না (DB-26); refund maker-checker-এর সীমা এখান থেকে। **Recommended [TECH]:** permission catalogue (code-owned list) + seed matrix: customer (কোনো admin code নেই), packer (orders read/update-status সীমিত), admin (orders/products/inventory/returns), super_admin (সব + settings/staff/refund approve)। **Alternatives:** ২টি role সরল / সূক্ষ্ম ৪-৫টি role। **Dependencies:** OD-15 (reviewers), OD-03 (refund approvers)। **Decide now (A):** catalogue + matrix structure। **Deferrable (B/C):** প্রকৃত staff assignment ও limit-এর টাকার মান। **Refs:** OQ-44, PD-15, DB-26, B-13।
+- **Owner decision (AD-23, APPROVED subset 2026-12-18):** after authentication, exact roles `admin` and `super_admin` route to `/admin`; this is UX routing only and grants no permission.
+- **Status:** **PARTIALLY APPROVED (AD-23, 2026-12-18).** Only the UX destination mapping `admin` + `super_admin` → `/admin` after sign-in is approved. **OPEN:** permission catalogue/matrix, packer scope, staff assignment/provisioning, MFA, refund maker-checker roles and limits (DB-26/OQ-44). Backend must keep deny-by-default RBAC.
 
 ### OD-15 — Hybrid-review risk thresholds
 - **সহজ বাংলায়:** কোন order গুলো মানুষকে দেখতে হবে (দাম কত হলে, এক phone থেকে কতগুলো হলে)।

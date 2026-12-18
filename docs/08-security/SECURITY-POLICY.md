@@ -11,11 +11,11 @@
 
 | Control | Requirement | Status |
 |---|---|---|
-| Customer auth | Mechanism †OQ-08 (OTP and/or password/social). OTP: short expiry, attempt limits, resend throttling; passwords (if any) argon2/bcrypt; tokens hashed/rotated server-side design in arch. phase | PROPOSED baseline |
-| Admin auth | Separate admin accounts; strong passwords; **MFA for Super Admin minimum (PROPOSED)**; idle session limits; login audit | PROPOSED (OQ-44 staffing) |
+| Customer auth | V1 email/password (Better Auth); signup requires name/email/phone/password; phone is contact data, not an OTP factor; OTP deferred (AD-22). | APPROVED subset AD-22; hardening/recovery OPEN |
+| Admin auth | `admin` and `super_admin` route to `/admin` after login (UX routing only; AD-23). MFA, staff provisioning and permission matrix remain OPEN. | Redirect mapping APPROVED AD-23; authorization policy OPEN (OD-14/OQ-44) |
 | Authorisation | **Deny-by-default RBAC on every endpoint**, server-side, per role (`06` discovery). Dashboard route guards are UX only | PROPOSED (must-pass acceptance) |
 | Guest order access | Unpredictable signed token or phone+order#+OTP †OQ-09 — sequential order number alone is not a credential for detailed data | PROPOSED |
-| Token storage (clients) | Web: httpOnly cookies or equivalent reviewed design; Flutter: keystore/keychain secure storage. Final pattern in arch. phase under OQ-08 | PROPOSED |
+| Token storage (clients) | Web uses Better Auth Bearer session token persisted in `localStorage` (owner-selected, AD-22). This is script-readable and raises XSS impact; CSP/XSS review, token expiry/revocation and incident handling remain required before production. Flutter storage remains OPEN. | Owner-selected transport/storage; security acceptance OPEN |
 
 ## 2. Application & API security baseline (PROPOSED)
 
