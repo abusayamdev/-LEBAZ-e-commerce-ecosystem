@@ -94,7 +94,7 @@ const orderSchema = new Schema(
       default: 'none',
     },
     confirmedBy: { type: Schema.Types.ObjectId },
-    reservationExpiresAt: { type: Date, required: true },
+    reservationExpiresAt: { type: Date },
     sourceChannel: { type: String, required: true, enum: ['web', 'app'], default: 'web' },
     placedAt: { type: Date, required: true },
   },

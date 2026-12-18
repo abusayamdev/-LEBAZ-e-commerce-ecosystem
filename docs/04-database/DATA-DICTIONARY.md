@@ -281,7 +281,7 @@ V1 coupon core approved by AD-18 (2026-12-18). Campaign discounts are out of thi
 | `fulfilmentStatus` | enum | ✅ | `pending_confirmation` | V1 enum in §23 |
 | `reviewState` | enum | ✅ | `none` | `none / pending_review / cleared / rejected` (P-3 hybrid, PROPOSED) |
 | `confirmedBy` | ObjectId→users? | ❌ | null | Null = system auto-confirm (history records actor) |
-| `reservationExpiresAt` | date | ✅ | — | Required elapsed timer from checkout config (AD-20); no default; lifecycle transition is later |
+| `reservationExpiresAt` | date? | ❌ | — | Set from elapsed timer config at placement (AD-20); no default; unset atomically after allocation commits/releases/expires |
 | `shipmentId` | ObjectId→shipments? | ❌ | null | Set at dispatch |
 | `idempotencyKey` | string | ✅ | — | Actor-scoped unique with `userId`; client-supplied per placement attempt |
 | `requestHash` | string | ✅ | — | SHA-256 of canonical placement payload; same actor+key with different hash returns 409 |
@@ -423,7 +423,7 @@ V1 coupon core approved by AD-18 (2026-12-18). Campaign discounts are out of thi
 | `area_refs` | BD geography reference: `{level: division/district/upazila, parentId, nameBn(req), nameEn?, zoneCode?}` — dataset source OPEN (OQ-11); addresses snapshot names from here |
 | `delivery_zones` | `{code(unique), nameBn/En, chargePoisha, freeAbovePoisha?, etaBn/En?, isServiceable}` — values OPEN (OQ-20/21) |
 | `delivery_rates` | Draft implementation config: `{upazilaId(unique), zoneCode, deliveryChargePoisha, isActive}`; no mappings/charges seeded (AD-21); permission-gated API |
-| `checkout_configs` | Draft singleton `key=checkout`; optional `prepaidReservationMs` and `codConfirmationMs` positive integer elapsed milliseconds (AD-20); no defaults; missing required value blocks placement |
+| `checkout_configs` | Draft singleton `key=checkout`; optional positive integer elapsed ms `prepaidReservationMs`/`codConfirmationMs` (AD-20), plus scheduler-only `allocationExpiryPollMs`; no defaults; missing timer blocks placement and missing poll interval disables job |
 | `returns` | `{orderId, items:[{lineId, qty, reason}], photos[], status, inspectionOutcome?, outcomeMovementIds[], exchangeOrderId?, refundPaymentId?, costs{returnShippingPoisha, payer}, requestedBy, closedAt}` — lines reference stable `lineId` (DB-05/DB-16); policy OPEN (OQ-29) |
 
 ## 24. Enum summary (PROPOSED)

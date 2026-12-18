@@ -4,6 +4,7 @@ import { loadEnv } from './config/env';
 import { createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/db';
 import { createAuth } from './lib/auth';
+import { startAllocationExpiryJob } from './modules/orders/allocation-expiry.job';
 
 /**
  * Process entrypoint: load .env (dotenv, local dev only — production uses
@@ -51,6 +52,9 @@ async function main(): Promise<void> {
     console.log(JSON.stringify({ level: 'warn', message: 'auth_not_configured' }));
   }
 
+  const stopAllocationExpiryJob = env.MONGODB_URI
+    ? await startAllocationExpiryJob()
+    : async () => undefined;
   const app = createApp({ auth });
   const server = app.listen(env.PORT, () => {
     console.log(
@@ -67,6 +71,7 @@ async function main(): Promise<void> {
     console.log(JSON.stringify({ level: 'info', message: 'shutdown_started', signal }));
     server.close(async () => {
       try {
+        await stopAllocationExpiryJob();
         await disconnectDatabase();
       } finally {
         process.exit(0);

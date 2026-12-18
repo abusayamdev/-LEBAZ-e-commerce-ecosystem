@@ -6,6 +6,12 @@ const mongoose = require('mongoose');
 const express = require('express');
 const { connectDatabase, disconnectDatabase } = require('../dist/config/db.js');
 const { registerPricingRoutes } = require('../dist/modules/pricing/pricing.routes.js');
+const {
+  commitPrepaidAllocation,
+  expireDuePrepaidReservations,
+  expirePrepaidAllocation,
+  releaseFailedPrepaidAllocation,
+} = require('../dist/modules/orders/allocation.service.js');
 const { placeOrder } = require('../dist/modules/orders/orders.service.js');
 const { CheckoutConfigModel } = require('../dist/modules/orders/checkout-config.model.js');
 const { DeliveryRateModel } = require('../dist/modules/orders/delivery-rate.model.js');
@@ -333,5 +339,133 @@ test(
     assert.equal(await MovementModel.countDocuments({}), 0);
     assert.equal(await AuditLogModel.countDocuments({}), 0);
     assert.equal((await InventoryModel.findOne({ variantId: second._id }).lean()).reservedQty, 0);
+  },
+);
+
+test(
+  'prepaid success commits stock exactly once; payment failure releases reservation exactly once',
+  skipOpts,
+  async () => {
+    const fixture = await setup({ stock: 5, users: 2 });
+    const committed = await request(
+      fixture.userIds[0],
+      fixture.addressIds[0],
+      'commit-allocation-key',
+      { paymentMethod: 'prepaid' },
+    );
+    const now = new Date();
+    assert.equal(
+      await commitPrepaidAllocation(String(committed.order._id), 'commit-allocation-test', now),
+      true,
+    );
+    assert.equal(
+      await commitPrepaidAllocation(String(committed.order._id), 'commit-allocation-test-retry', now),
+      false,
+    );
+    const committedOrder = await OrderModel.findById(committed.order._id).lean();
+    assert.equal(committedOrder.allocationStatus, 'committed');
+    assert.equal(committedOrder.items[0].allocationStatus, 'committed');
+    assert.equal(committedOrder.reservationExpiresAt, undefined);
+
+    const failed = await request(
+      fixture.userIds[1],
+      fixture.addressIds[1],
+      'failed-allocation-key',
+      { paymentMethod: 'prepaid' },
+    );
+    assert.equal(
+      await releaseFailedPrepaidAllocation(String(failed.order._id), 'release-allocation-test', now),
+      true,
+    );
+    assert.equal(
+      await releaseFailedPrepaidAllocation(String(failed.order._id), 'release-allocation-retry', now),
+      false,
+    );
+    const inventory = await InventoryModel.findOne({ variantId: fixture.variant._id }).lean();
+    assert.equal(inventory.stockOnHand, 4);
+    assert.equal(inventory.reservedQty, 0);
+    assert.equal(await MovementModel.countDocuments({ type: 'commit' }), 1);
+    assert.equal(await MovementModel.countDocuments({ type: 'release' }), 1);
+  },
+);
+
+test(
+  'expiry sweep expires only due unpaid prepaid reservations and releases coupon once',
+  skipOpts,
+  async () => {
+    const fixture = await setup({ stock: 4, users: 2 });
+    const now = new Date();
+    const coupon = await CouponModel.create({
+      code: 'EXPIRY-COUPON',
+      type: 'flat',
+      value: 1000,
+      startsAt: new Date(now.getTime() - 60_000),
+      endsAt: new Date(now.getTime() + 60_000),
+      totalLimit: 2,
+      redeemedCount: 0,
+      isActive: true,
+    });
+    const prepaid = await request(
+      fixture.userIds[0],
+      fixture.addressIds[0],
+      'expiry-prepaid-key',
+      { paymentMethod: 'prepaid', couponCode: coupon.code },
+    );
+    const cod = await request(fixture.userIds[1], fixture.addressIds[1], 'expiry-cod-key');
+    const past = new Date(now.getTime() - 1000);
+    await OrderModel.updateMany(
+      { _id: { $in: [prepaid.order._id, cod.order._id] } },
+      { $set: { reservationExpiresAt: past } },
+    );
+
+    const result = await expireDuePrepaidReservations({ now, requestId: 'expiry-sweep-test' });
+    assert.deepEqual(result, { scanned: 1, expired: 1 });
+    const expiredOrder = await OrderModel.findById(prepaid.order._id).lean();
+    const untouchedCod = await OrderModel.findById(cod.order._id).lean();
+    assert.equal(expiredOrder.allocationStatus, 'expired');
+    assert.equal(expiredOrder.items[0].allocationStatus, 'expired');
+    assert.equal(expiredOrder.couponRedemptionCounted, false);
+    assert.equal(expiredOrder.reservationExpiresAt, undefined);
+    assert.equal(untouchedCod.allocationStatus, 'reserved');
+    assert.equal((await CouponModel.findById(coupon._id).lean()).redeemedCount, 0);
+    const inventory = await InventoryModel.findOne({ variantId: fixture.variant._id }).lean();
+    assert.equal(inventory.reservedQty, 1);
+    assert.equal(inventory.stockOnHand - inventory.reservedQty, 3);
+    assert.equal(await MovementModel.countDocuments({ type: 'expire' }), 1);
+  },
+);
+
+test(
+  'prepaid expiry racing a verified commit has exactly one allocation winner',
+  skipOpts,
+  async () => {
+    const fixture = await setup({ stock: 1 });
+    const placed = await request(
+      fixture.userIds[0],
+      fixture.addressIds[0],
+      'allocation-race-key',
+      { paymentMethod: 'prepaid' },
+    );
+    const expiresAt = new Date(placed.order.reservationExpiresAt);
+    const outcomes = await Promise.all([
+      commitPrepaidAllocation(
+        String(placed.order._id),
+        'allocation-race-commit',
+        new Date(expiresAt.getTime() - 1),
+      ),
+      expirePrepaidAllocation(
+        String(placed.order._id),
+        'allocation-race-expire',
+        new Date(expiresAt.getTime() + 1),
+      ),
+    ]);
+    assert.equal(outcomes.filter(Boolean).length, 1);
+    const order = await OrderModel.findById(placed.order._id).lean();
+    const inventory = await InventoryModel.findOne({ variantId: fixture.variant._id }).lean();
+    assert.ok(['committed', 'expired'].includes(order.allocationStatus));
+    assert.equal(order.items[0].allocationStatus, order.allocationStatus);
+    assert.equal(inventory.reservedQty, 0);
+    assert.ok([0, 1].includes(inventory.stockOnHand));
+    assert.equal(await MovementModel.countDocuments({ orderId: placed.order._id }), 2);
   },
 );

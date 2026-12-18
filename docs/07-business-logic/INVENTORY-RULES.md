@@ -49,7 +49,7 @@ stateDiagram-v2
 - Checkout reservation is a **single atomic operation** per variant (conditional increment of `reservedQty` where `availableQty ≥ qty`), inside the order-creation transaction; prepaid commit / failure / expiry then transitions that same allocation (no double-count).
 - Partial multi-item orders: all lines reserve or none does (no half-reserved orders); failure mode returns a clear 409-style business error listing unavailable variants.
 - Ledger entries (`reserve` / `commit` / `release` / `expire`) written in the same transaction as counter changes.
-- Delayed-callback path (I-11) re-validates availability atomically before any commit; expiry release is executed by a scheduled job so abandoned holds free stock reliably.
+- Delayed-callback path (I-11) re-validates availability atomically before any commit; expiry release is executed by a scheduled job so abandoned holds free stock reliably. Current worker scope is only due unpaid prepaid reservations (AD-12); COD expiry/rejection and order auto-cancel remain OPEN (AD-11/OQ-26). Missing configured poll interval disables the worker.
 - Replica-set-backed MongoDB required if multi-document transactions are used (⚠ hosting OQ-50; consistency C-09).
 
 ## 5. C-02 resolution direction (partially APPROVED 2026-12-18 — B1/B4/B6 only)

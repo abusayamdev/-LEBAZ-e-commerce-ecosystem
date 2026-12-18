@@ -51,11 +51,14 @@ export function registerOrderAdminRoutes(app: Express, auth: Auth): void {
         .strictObject({
           prepaidReservationMs: positiveMs.optional(),
           codConfirmationMs: positiveMs.optional(),
+          allocationExpiryPollMs: positiveMs.optional(),
         })
         .refine(
           (value) =>
-            value.prepaidReservationMs !== undefined || value.codConfirmationMs !== undefined,
-          'at least one timer is required',
+            value.prepaidReservationMs !== undefined ||
+            value.codConfirmationMs !== undefined ||
+            value.allocationExpiryPollMs !== undefined,
+          'at least one checkout setting is required',
         )
         .safeParse(req.body);
       if (!body.success) {
