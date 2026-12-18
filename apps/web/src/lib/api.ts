@@ -30,6 +30,13 @@ interface ApiErrorBody {
 
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000';
 
+/** Raw binary bodies (image upload) must keep their own Content-Type. */
+function isBinaryBody(body: BodyInit): boolean {
+  if (typeof FormData !== 'undefined' && body instanceof FormData) return true;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) return true;
+  return typeof ArrayBuffer !== 'undefined' && body instanceof ArrayBuffer;
+}
+
 export interface ApiFetchOptions extends Omit<RequestInit, 'next'> {
   /**
    * Next.js fetch cache control (Server Components only; ignored on client).
@@ -53,7 +60,7 @@ export async function apiFetch<T>(
   }
   const headers = new Headers(init.headers);
   headers.set('x-locale', locale);
-  if (init.body && !headers.has('content-type')) {
+  if (init.body && !headers.has('content-type') && !isBinaryBody(init.body)) {
     headers.set('content-type', 'application/json');
   }
 

@@ -101,7 +101,7 @@ APPROVED stack: Node/Express/TypeScript, Next.js/TypeScript, Flutter/Dart, Mongo
 
 ## 5A. Technology & module baseline (2026-12-18 — PROPOSED stack)
 
-Backend: Modular Monolith (PD-01 PROPOSED), REST `/api/v1` (PD-02 PROPOSED), Zod boundary validation (owner-specified PROPOSED, not installed), Mongoose models not yet implemented (schema unfrozen). Website: Next.js App Router + Tailwind (actual scaffold) with shadcn-style owned components, RHF+Zod, TanStack Query/Zustand *where appropriate* — all PROPOSED, none installed. Mobile: feature-first Clean Architecture with BLoC/Cubit, Dio, GoRouter, Freezed/JSON, secure storage, FCM — all PROPOSED, none installed; Hive deferred by recommendation. Media: ImgBB owner-directed PROPOSED (verify before approval). Module-by-module responsibilities (24 modules): BACKEND-ARCHITECTURE §9. Full rationale: `../03-architecture/TECHNOLOGY-STACK.md`.
+Backend: Modular Monolith (PD-01 PROPOSED), REST `/api/v1` (PD-02 PROPOSED), Zod boundary validation (owner-specified PROPOSED, not installed), Mongoose models not yet implemented (schema unfrozen). Website: Next.js App Router + Tailwind (actual scaffold) with shadcn-style owned components, RHF+Zod, TanStack Query/Zustand *where appropriate* — all PROPOSED, none installed. Mobile: feature-first Clean Architecture with BLoC/Cubit, Dio, GoRouter, Freezed/JSON, secure storage, FCM — all PROPOSED, none installed; Hive deferred by recommendation. Media: ImgBB selected for V1 product images (AD-25; backend-mediated uploads, server-side key, URL-only storage). Module-by-module responsibilities (24 modules): BACKEND-ARCHITECTURE §9. Full rationale: `../03-architecture/TECHNOLOGY-STACK.md`.
 
 ## 5B. Acceptance-criteria rule
 

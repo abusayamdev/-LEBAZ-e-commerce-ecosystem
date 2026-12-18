@@ -84,7 +84,7 @@ OQ-49 (API style), OQ-50 (hosting/region/storage), OQ-51 (cache/queue timing), O
 | Service | Status |
 |---|---|
 | MongoDB Atlas / managed replica-set MongoDB | PROPOSED (P-6) — provider/tier/budget OPEN (B-12) |
-| **ImgBB** (product media) | Owner-directed PROPOSED (2026-12-18) — verify API-key server-side handling, privacy/expiry/deletion, limits, cost before selection approval; supersedes earlier Cloudinary proposal |
+| **ImgBB** (product media) | **APPROVED (AD-25)** — backend-mediated uploads via ImgBB API v1 with server-side key; URL-only storage. Quota/cost, retention/deletion (OD-17), transforms remain OPEN |
 | Payment gateway (BD) | **NOT SELECTED** (B-4) |
 | Courier (BD) | **NOT SELECTED** (B-5) |
 | Firebase Cloud Messaging | PROPOSED — project OPEN (OQ-39) |

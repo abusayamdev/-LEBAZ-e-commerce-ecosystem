@@ -53,7 +53,7 @@
 | Domain | Outline endpoints |
 |---|---|
 | Orders | `GET /admin/orders` (filter queue), `GET /admin/orders/:id`, `POST …/confirm|cancel|start-processing|dispatch|mark-delivered|...` (transitions per `ORDER-LIFECYCLE.md`, reason required where specified) |
-| Catalogue | CRUD `/admin/categories|products|variants`, image upload issuance (`POST /admin/media/upload-intent` †OQ-50), publish/unpublish |
+| Catalogue | CRUD `/admin/catalog/categories|brands|products|variants`, admin product list/detail (`GET /admin/catalog/products`, `GET /admin/catalog/products/:id`), image upload (`POST /admin/catalog/uploads`, raw image body → ImgBB URL; `catalog:manage`, AD-25), publish/unpublish |
 | Inventory | `GET /admin/inventory` (alerts), `POST /admin/inventory/stock-in`, `POST /admin/inventory/adjustments` (reason+audit) |
 | Payments/returns | `GET /admin/reconciliation`, `POST /admin/returns/:id/inspect|approve-refund|reject` (maker-checker †OQ-44) |
 | Settings/content | Zones/charges/thresholds/toggles, banners/collections, coupons (AD-18 core), staff CRUD, audit log query, reports + CSV export |
@@ -84,4 +84,4 @@ OQ-49 REST-vs-other · OQ-08 auth endpoints · OQ-09 guest tokens · OQ-18 gatew
 - Backend boundary validation uses **Zod** (owner-specified PROPOSED): Zod schemas validate requests server-side; the frozen OpenAPI document is generated/checked against them at freeze time (tooling choice OPEN — §4 consistency report).
 - Internal Mongoose models are **never** exposed directly: DTOs/serializers map snapshots and hide internal fields (credential hashes, tokens, raw webhook refs).
 - Module ownership of endpoint groups follows BACKEND-ARCHITECTURE §9 (24 modules); every endpoint declares its module, authorization (public/customer/permission code), and idempotency class in the frozen spec.
-- Media (product images): backend-mediated upload to **ImgBB (PROPOSED, unverified)** — API keys server-side only; clients receive/store only resulting URLs. See TECHNOLOGY-STACK §4.
+- Media (product images): backend-mediated upload to **ImgBB (APPROVED AD-25)** — `POST /admin/catalog/uploads` (permission `catalog:manage`) accepts raw JPEG/PNG/WebP/GIF bytes (≤5 MiB technical cap), sniffs the file signature, and proxies to ImgBB API v1 with the server-side key; response is `{ image: { providerId, url, displayUrl, thumbUrl, mediumUrl, width, height } }`. Missing key → 503 `MEDIA_NOT_CONFIGURED`; unsupported body → 415; oversized → 413 `PAYLOAD_TOO_LARGE`. Clients receive/store only URLs; direct browser→ImgBB calls are forbidden. Retention/deletion automation (OD-17) and transforms remain OPEN. See TECHNOLOGY-STACK §4.

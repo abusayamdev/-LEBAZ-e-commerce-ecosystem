@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 
-import { adminFetch } from '@/lib/admin-api';
+import { adminFetch, uploadAdminImage } from '@/lib/admin-api';
 import { DEFAULT_LOCALE, getDictionary } from '@/lib/strings';
 import { Button } from '@/components/ui/button';
 import { AdminField, AdminTextarea } from './admin-field';
@@ -39,8 +39,30 @@ export function ProductForm() {
   const [shortDescBn, setShortDescBn] = useState('');
   const [shortDescEn, setShortDescEn] = useState('');
   const [images, setImages] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  async function onFilesSelected(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (files.length === 0) return;
+    setUploadError(null);
+    setUploading(true);
+    try {
+      for (const file of files) {
+        const uploaded = await uploadAdminImage(file);
+        setImages((current) =>
+          current.trim() ? `${current.trim()}\n${uploaded.url}` : uploaded.url,
+        );
+      }
+    } catch {
+      setUploadError(dict.uploadError);
+    } finally {
+      setUploading(false);
+    }
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -165,6 +187,27 @@ export function ProductForm() {
         placeholder={'https://example.com/a.jpg\nhttps://example.com/b.jpg'}
         rows={3}
       />
+
+      <div className="space-y-1.5">
+        <label htmlFor="p-image-upload" className="block text-sm font-medium">
+          {dict.uploadImageLabel}
+        </label>
+        <input
+          id="p-image-upload"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          multiple
+          disabled={uploading}
+          onChange={(event) => void onFilesSelected(event)}
+          className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-secondary file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80 disabled:opacity-60"
+        />
+        {uploading && <p className="text-xs text-muted-foreground">{dict.uploading}</p>}
+        {uploadError && (
+          <p role="alert" className="text-xs text-destructive">
+            {uploadError}
+          </p>
+        )}
+      </div>
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

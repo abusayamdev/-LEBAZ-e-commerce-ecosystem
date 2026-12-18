@@ -73,4 +73,4 @@ OQ-50 hosting/region/DB/storage · OQ-54 budget envelope · OQ-55 RPO/RTO/retent
 
 - Layout: monorepo `apps/{api,web,mobile}` + `packages/{api-contracts,shared-config}` + `infrastructure/` (notes only) — already in place from the earlier scaffold task and independently building; **this documentation task performed no migration, installs, or upgrades**.
 - CI: `.github/workflows/ci.yml` exists with independent per-app jobs (install → lint → typecheck → test/build; mobile adds format-check/analyze + debug APK locally). No deploy jobs exist (hosting unselected, B-12).
-- External services status: MongoDB Atlas/managed replica-set **PROPOSED** (tier/budget open) · **ImgBB** media **owner-directed PROPOSED — verify before approval** (server-side API key only) · gateway/courier **NOT SELECTED** · FCM project OPEN.
+- External services status: MongoDB Atlas/managed replica-set **PROPOSED** (tier/budget open) · **ImgBB** media **APPROVED (AD-25)** — API key server-side only via `IMGBB_API_KEY`, staging key in secret manager · gateway/courier **NOT SELECTED** · FCM project OPEN.

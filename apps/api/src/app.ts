@@ -10,6 +10,7 @@ import { registerCatalogRoutes } from './modules/catalog/catalog.routes';
 import { registerCartRoutes } from './modules/cart/cart.routes';
 import { registerIdentityRoutes } from './modules/identity/identity.routes';
 import { registerInventoryRoutes } from './modules/inventory/inventory.routes';
+import { registerMediaRoutes } from './modules/media/media.routes';
 import { registerPricingRoutes } from './modules/pricing/pricing.routes';
 import { registerOrderRoutes } from './modules/orders/orders.routes';
 import { registerOrderAdminRoutes } from './modules/orders/orders-admin.routes';
@@ -64,6 +65,7 @@ export function createApp(options: { auth?: Auth; corsOrigins?: string[] } = {})
   if (options.auth) {
     registerIdentityRoutes(app, options.auth);
     registerCatalogRoutes(app, options.auth);
+    registerMediaRoutes(app, options.auth);
     registerCartRoutes(app, options.auth);
     registerInventoryRoutes(app, options.auth);
     registerPricingRoutes(app, options.auth);

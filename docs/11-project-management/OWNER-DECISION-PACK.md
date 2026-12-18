@@ -48,7 +48,7 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 | OD-16 | Hosting tier/region/budget (Atlas/managed Mongo) | OPEN | F+T | **B** | Managed replica-set Mongo preferred (P-6, unapproved) |
 | OD-17 | Retention/anonymization + legal/invoice/VAT/privacy | OPEN | L+F | **D** (marker hook: A) | None |
 | OD-18 | Language defaults, currency digits, translation ops | OPEN | B+O | **A** (field model) / C (defaults) | BN primary + EN secondary (P-5, unapproved) |
-| OD-19 | Media hosting verification & selection (ImgBB) | OPEN | T+O+F | **B** | ImgBB directed ("image gulo host hbe") — **unverified, not selected** |
+| OD-19 | Media hosting verification & selection (ImgBB) | **APPROVED (AD-25)** | T+O+F | B | ImgBB API v1 selected; server-side key, backend-mediated uploads, URL-only storage. Remaining OPEN: quota/cost, retention/deletion (OD-17), transforms |
 | OD-20 | Soft-delete identifier reuse policy | OPEN | B+T | **A** | None |
 | OD-21 | Schema revision package DB-01…DB-05 (claim surface, lineId, charge guard, audit redaction, money hooks) | OPEN | T | **A** | Fixes specified in audit; approval pending |
 | OD-22 | Order-number format & generation mechanism | OPEN | T+B | **C** | None |
@@ -138,7 +138,7 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 
 ### OD-19 — Media hosting (ImgBB) verification & selection
 - **সহজ বাংলায়:** পণ্যের ছবি ImgBB-তে থাকবে — কিন্তু তার আগে যাচাই: key নিরাপদে রাখা যাবে কিনা, ছবি public হবে কিনা, delete/expiry কীভাবে কাজ করে, খরচ/সীমা।
-- **Status:** OPEN — owner-directed PROPOSED ("image gulo host hbe"), **not selected**. **Why:** product images-এর URL ছাড়া schema বদলায় না, কিন্তু upload flow (server-only API key), privacy ও retention provider-নির্ভর। **Recommended [TECH]:** verification checklist পাস করলেই selection approve; ব্যর্থ হলে বিকল্প (Cloudinary-সহ অন্য media host) বিবেচনা। **Alternatives:** ImgBB / Cloudinary / S3-compatible storage — যাচাইয়ের criteria একই (server-side key, signed/proxied upload, transforms, deletion, cost)। **Dependencies:** OD-10 (catalogue images), OD-17 (retention)। **Decide now (B):** verification করে provider অনুমোদন। **Deferrable:** account provisioning implementation phase-এ। **Refs:** TECHNOLOGY-STACK §4, OQ-50 (storage)।
+- **Status:** **APPROVED as AD-25** (2026-12-18) — ImgBB API v1 selected for V1 product media; uploads backend-mediated with the key server-side only; clients store URLs. **Remaining OPEN:** account tier/quota/cost, image expiration/retention/deletion automation (OD-17), transforms/CDN policy. **Why:** product images are URL references, but upload flow, privacy, and retention are provider-dependent. **Alternatives:** Cloudinary / S3-compatible storage remain fallback options if quota/cost verification fails. **Refs:** TECHNOLOGY-STACK §4, DECISIONS AD-25, API-SPECIFICATION media upload endpoint, OQ-50 (storage)।
 
 ### OD-20 — Soft-delete identifier reuse
 - **সহজ বাংলায়:** Account/category মুছে ফেললে একই phone/slug আবার ব্যবহার করা যাবে কিনা।

@@ -24,6 +24,20 @@ export function errorHandler(
     res.status(err.status).json(errorEnvelope(requestId, err.code, err.message));
     return;
   }
+  // Body-parser errors (raw image upload too large, malformed JSON, ...).
+  const bodyParserType = (err as { type?: unknown } | null)?.type;
+  if (bodyParserType === 'entity.too.large') {
+    res
+      .status(413)
+      .json(errorEnvelope(requestId, 'PAYLOAD_TOO_LARGE', 'Request body is too large'));
+    return;
+  }
+  if (bodyParserType === 'entity.parse.failed') {
+    res
+      .status(400)
+      .json(errorEnvelope(requestId, 'INVALID_REQUEST_BODY', 'Malformed request body'));
+    return;
+  }
   console.error(
     JSON.stringify({
       level: 'error',

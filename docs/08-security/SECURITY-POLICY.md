@@ -59,7 +59,7 @@ Applicable Bangladeshi legal duties (data protection, consumer, tax records), PC
 |---|---|
 | CSRF / cookies | If cookie-based web auth is chosen: httpOnly + Secure + SameSite cookies, CSRF tokens on state-changing requests, strict CORS allowlist (API §1). Bearer-token APIs (Flutter) are CSRF-exempt by design. Final session strategy **OPEN** pending Website↔Flutter compatibility review (token format/session store not decided) |
 | OTP (if selected) | Expiry, attempt caps, resend throttling, SMS-spend alarms (existing §2 stands; provider OPEN OQ-27) |
-| File upload (product media → ImgBB PROPOSED) | Backend-mediated uploads only: server holds ImgBB API key, validates type/size, re-encodes where feasible, stores only URLs; no direct client→ImgBB key exposure; deletion/expiry behaviour verified before approval (TECHNOLOGY-STACK §4) |
+| File upload (product media → ImgBB, AD-25) | Backend-mediated uploads only: server holds `IMGBB_API_KEY` in env/secret manager, validates file signature and size, proxies to ImgBB API v1, stores only URLs; no direct client→ImgBB calls and no key exposure in responses/logs. Retention/deletion automation remains OPEN (OD-17) |
 | NoSQL injection / XSS | Zod boundary validation + operator-object rejection (existing); output encoding + CSP headers on web |
 | Backup & recovery | Encrypted, restore-tested backups (values OPEN OQ-55); DB-30 archival mechanism pending retention decision (Q8) |
 | Sensitive retention | Schedule OPEN (Q8/DB-14) — implement markers/anonymization once decided, do not invent periods here |

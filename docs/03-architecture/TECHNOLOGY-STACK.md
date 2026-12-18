@@ -54,7 +54,7 @@ Initial setup installed at approval time (no business pages changed): `component
 | Service | Role | Status |
 |---|---|---|
 | MongoDB Atlas (or equivalent managed replica-set MongoDB) | Database with transaction support | PROPOSED (PD-14/P-6) — provider/tier/budget OPEN (B-12) |
-| **ImgBB** | Product media hosting (owner statement 2026-12-18: "image gulo host hbe" — images will be hosted there) | **Owner-directed PROPOSED — verify before approval; not selected/frozen.** Supersedes the earlier Cloudinary proposal in this table's history. Verification required: API upload flow (API key must stay server-side only — uploads proxied/signed by backend, never exposed to clients), image privacy/expiry/deletion behaviour, hotlink/terms, size limits, and cost. No account/key provisioned by documentation tasks |
+| **ImgBB** | Product media hosting | **APPROVED (AD-25, 2026-12-18)** — ImgBB API v1 selected; uploads are backend-mediated with `IMGBB_API_KEY` server-side only, clients receive URLs. Verification facts: API v1 accepts JPEG/PNG/WebP/GIF up to 32 MB; `expiration` optional and **not set**; deletion needs the returned `delete_url` (not persisted yet). Still OPEN: account tier/quota/cost, retention/deletion automation (OD-17), transforms/CDN policy, hotlink/terms review |
 | Payment gateway (BD) | Prepaid collection/refunds | **NOT SELECTED** (B-4/OQ-18) |
 | Courier (BD) | Delivery + COD settlement | **NOT SELECTED** (B-5/OQ-23) |
 | Firebase (FCM) | Push | Project OPEN (OQ-39) |

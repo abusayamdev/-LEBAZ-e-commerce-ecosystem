@@ -83,7 +83,7 @@ Layering per module: **Routes → Controllers → Services → Presenters → Re
 | 5 | Addresses | Address book, area chain validation | addresses (+ area_refs read) | Zone derivation DB-19 |
 | 6 | Categories | Tree, publish | categories | Depth DB-24; taxonomy OPEN B-6 |
 | 7 | Brands | Brand reference data | brands | — |
-| 8 | Products | SPU, images (ImgBB refs), SEO, archive | products | Publish gates; media via Media adapter (ImgBB PROPOSED) |
+| 8 | Products | SPU, images (ImgBB refs, AD-25), SEO, archive | products | Publish gates; media via MediaPort adapter (`modules/media`) |
 | 9 | Variants | SKU, size/colour, price | variants | Normalization DB-06; SKU immutable DB-18 |
 | 10 | Inventory | Counters, availability | inventories | Atomic ops; adjustment guard DB-08 |
 | 11 | Inventory Movements | Ledger reserve/commit/release/expire/dispatch/return | inventory_movements | Idempotent movementKey (DB-07 convention pending) |

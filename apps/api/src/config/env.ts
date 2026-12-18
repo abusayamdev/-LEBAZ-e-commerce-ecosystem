@@ -17,6 +17,9 @@ const envSchema = z.object({
   // mounted (PROMPT-013); optional in scaffold so health-only runs still boot.
   BETTER_AUTH_SECRET: z.string().min(32).optional(),
   BETTER_AUTH_URL: z.string().url().optional(),
+  // Media hosting (AD-25: ImgBB). Server-side only — never exposed to clients.
+  // Optional at boot so health-only runs work; uploads fail closed (503) without it.
+  IMGBB_API_KEY: z.string().min(1).optional(),
 });
 
 export type Env = z.infer<typeof envSchema> & { corsOrigins: string[] };
