@@ -36,7 +36,10 @@ const testUri = readTestUri();
 const skipOpts = testUri ? {} : { skip: 'MONGODB_URI not configured in apps/api/.env' };
 
 before(async () => {
-  if (testUri) await connectDatabase(testUri);
+  if (testUri) {
+    await connectDatabase(testUri);
+    await mongoose.connection.db.dropDatabase();
+  }
 }, { timeout: 120000 });
 
 after(async () => {

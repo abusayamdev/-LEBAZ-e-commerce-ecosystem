@@ -10,6 +10,8 @@ import { registerCartRoutes } from './modules/cart/cart.routes';
 import { registerIdentityRoutes } from './modules/identity/identity.routes';
 import { registerInventoryRoutes } from './modules/inventory/inventory.routes';
 import { registerPricingRoutes } from './modules/pricing/pricing.routes';
+import { registerOrderRoutes } from './modules/orders/orders.routes';
+import { registerOrderAdminRoutes } from './modules/orders/orders-admin.routes';
 
 /**
  * Express app factory (no listen here — see server.ts).
@@ -62,6 +64,8 @@ export function createApp(options: { auth?: Auth } = {}): Express {
     registerCartRoutes(app, options.auth);
     registerInventoryRoutes(app, options.auth);
     registerPricingRoutes(app, options.auth);
+    registerOrderRoutes(app, options.auth);
+    registerOrderAdminRoutes(app, options.auth);
   }
 
   app.use(notFoundHandler);

@@ -40,8 +40,8 @@
 ### 2.3 Checkout, orders, tracking
 | Method & path | Purpose | Auth |
 |---|---|---|
-| `POST /checkout/quote` | Server price breakdown: subtotal, discount, delivery charge by zone, total | customer/guest |
-| `POST /orders` | Place order (COD or prepaid-pending); idempotent; snapshots created | customer/guest |
+| `POST /checkout/quote` | Authenticated server price breakdown; body uses owned saved `addressId` + variant/quantity lines; zone/charge resolved by server from saved upazila config (never client-supplied) | customer |
+| `POST /orders` | Authenticated placement; requires saved `addressId`, payment choice, and `Idempotency-Key`; server recomputes price, snapshots, and reserves stock + coupon in one transaction. Requires configured timer and address-resolved delivery rate; missing config fails closed. | customer |
 | `POST /orders/:id/payment/initiate` | Start hosted gateway session (prepaid only) | owner/guest-token |
 | `POST /payments/webhook/:provider` | Gateway webhook receiver (signature-verified, idempotent) — **not** a client endpoint | provider signature |
 | `GET /orders/:orderNumber/track` | Tracking view (status, tracking id, return action availability) | customer or guest credential †OQ-09 |
@@ -58,6 +58,7 @@
 | Payments/returns | `GET /admin/reconciliation`, `POST /admin/returns/:id/inspect|approve-refund|reject` (maker-checker †OQ-44) |
 | Settings/content | Zones/charges/thresholds/toggles, banners/collections, coupons (AD-18 core), staff CRUD, audit log query, reports + CSV export |
 | Pricing (implemented draft) | `POST /checkout/quote` (server-read variant prices; delivery charge currently fails closed until OQ-20 zone configuration exists), permission-gated `/admin/coupons` CRUD |
+| Checkout configuration (implemented draft) | `/admin/checkout-config` (elapsed timer durations, no defaults; `settings:manage`), `/admin/delivery-rates` (upazila→zone + poisha charge, no seeded data; `shipping:manage`) |
 
 ## 3. Key request/response objects (outline only)
 

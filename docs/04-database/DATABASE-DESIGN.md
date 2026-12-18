@@ -48,17 +48,18 @@ erDiagram
 | `area_refs` | BD division/district/upazila reference dataset | Static seed data (source ⚠OQ-11) |
 | `carts` / `cart_items` | Server cart per customer (+guest cart token) | Merge rule ⚠OQ-09 |
 | `wishlists` | Customer wishlist variant refs | Account feature (PROPOSED) |
-| `orders` | Header: number, customer snapshot refs, address snapshot, price breakup poisha, paymentMethod/Status, fulfilmentStatus, channel, courier refs | See `ORDER-LIFECYCLE.md` |
+| `orders` | Header + immutable customer/address/item/price snapshots, actor-scoped idempotency, allocation + payment state | Authenticated placement implemented; config required; lifecycle remains PROMPT-020 |
 | `order_items` (embedded or collection) | Snapshot lines: SKU, names, variant attrs, qty, unitPricePoisha | Immutable after creation |
 | `payments` | Attempts/refunds: method, amountPoisha, gateway ref/txn, status, idempotency key unique | Never store PAN |
-| `delivery_zones` | Zone defs (areas), chargePoisha, free-threshold config | Values ⚠OQ-20/21 — config data |
+| `delivery_rates` | Upazila→zone mapping + integer-poisha delivery charge | Config seam approved AD-21; no values seeded; OQ-20 policy values remain OPEN |
 | `couriers` / shipments | Courier partner ref, consignment/tracking id, COD amount, status sync refs | Partner ⚠OQ-23 |
 | `returns` | Return/exchange: lines, reason, photos refs, inspection outcome, refund link | Policy ⚠OQ-29 |
 | `coupons` | Code, type/value, validity, configured limits, usage counts | V1 coupon core approved AD-18; campaign rules remain OPEN |
 | `content` | Banners, collections, policy pages references | CMS-lite (PROPOSED) |
 | `notifications` | Dispatch log: channel, template, recipient ref, status | Provider ⚠OQ-27 |
 | `audit_logs` | Actor, action, entity, before/after, timestamp, requestId | Immutable to normal roles |
-| `settings` | Key-value business config (toggles, timers, thresholds) | All numbers ⚠ owner-approved |
+| `settings` | Key-value business config (toggles, timers, thresholds) | Configured values only; never invent defaults |
+| `checkout_configs` | Prepaid/COD elapsed timer durations | Semantics AD-20; values must be configured; no defaults |
 
 ## 3. Integrity & concurrency (PROPOSED)
 

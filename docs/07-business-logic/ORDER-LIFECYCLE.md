@@ -4,7 +4,7 @@
 |---|---|
 | Document | ORDER-LIFECYCLE.md |
 | Version | 0.1 |
-| Basis | Discovery `07`. State names and most transition policies are **PROPOSED** (⚠OQ-14/25/26/28). **2026-12-18 revision (owner-preferred, still PROPOSED):** checkout inventory reservation with expiry, hybrid prepaid confirmation, `partially_paid` removed from the V1 status model, and C-numbering corrected to match `CURRENT-STATUS.md` (prepaid=C-05, self-cancel=C-06, language=C-07). See `11-project-management/DECISION-APPROVAL-REPORT.md` P-2/P-3/P-4. |
+| Basis | Discovery `07`. Most transition policies remain **PROPOSED/OPEN** (⚠OQ-14/25/26/28). AD-11 approves atomic checkout reservation for COD/prepaid; AD-19 approves both payment methods as customer choice; AD-20 approves elapsed server-configured timer semantics only (duration values and expiry outcomes remain OPEN). Hybrid prepaid confirmation and removal of `partially_paid` remain proposed. |
 
 ## 1. Two-dimensional status (PROPOSED design)
 
@@ -76,7 +76,7 @@ Unique human-readable number · immutable item/price/address snapshots · full p
 | COD phone-confirm before dispatch | Yes for v1 (reservation already held from checkout; confirmation SLA/TTL alignment OPEN) | OQ-26 |
 | Unpaid prepaid auto-cancel | Must be reconciled with reservation TTL (earlier 24h proposal predates TTL holds — value OPEN) | OQ-26 |
 | Stock reservation point | **At checkout for COD and prepaid, atomically, with expiry (owner-preferred PROPOSED)**; prepaid commits on verified payment, releases on failure/expiry | OQ-14 |
-| Reservation TTL duration / COD confirmation window | **OPEN** — owner inputs recorded 2026-12-18 (**not approvals**): B2 prepaid TTL 15 min was *technically recommended, not formally approved* (gateway-timeout compatibility must be checked); B3 COD confirmation preferred duration **24 hours selected by owner**, exact timer semantics (24 elapsed calendar hours vs another interpretation) **not yet confirmed** | OQ-14 sub |
+| Reservation TTL duration / COD confirmation window | **Values OPEN** — AD-20 approves a single elapsed timer per method, duration from server config only, fail closed if missing; no numeric defaults. Owner preferences 15m prepaid / 24h COD are not approved values | OQ-14 / OQ-26 |
 | Delayed payment callback (after expiry) | **B6 rule APPROVED** (AD-13): enter `paid_but_unallocated`, admin contact, new atomic reservation before confirming if accepted. **B5 final resolution policy OPEN** (refund/consent/delivery/settlement rules undecided; owner preference = admin-led communication/product resolution over automatic refund) | OQ-14/18 sub |
 | Delayed payment callback after expiry | Re-check allocation atomically; never confirm without allocation; refund-vs-hold outcome OPEN | OQ-14/18 sub |
 | Prepaid confirmation actor | Hybrid: auto-confirm normal verified; manual review for suspicious/high-risk (rules configurable, thresholds OPEN) | OQ-26 sub |

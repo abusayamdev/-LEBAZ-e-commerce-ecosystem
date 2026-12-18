@@ -61,11 +61,11 @@ Type tags: **T** Technical · **B** Business · **F** Financial · **L** Legal �
 
 ### OD-01 — Prepaid reservation TTL
 - **সহজ বাংলায়:** গ্রাহক checkout-এ পণ্য reserve করার পর online টাকা দিতে কত মিনিট সময় পাবেন? সময় শেষ হলে reservation ছেড়ে দেওয়া হবে।
-- **Status:** OPEN. **Preference:** 15 min technical recommendation only — not approved. **Why:** TTL all-or-none expiry, gateway session window, abandoned-hold cost (Eid) — সব নির্ভর করে এর ওপর। **Recommended [TECH]:** সিদ্ধান্ত দুই ভাগে — (ক) semantics এখন ঠিক করুন: একটি মাত্র expiry timer (TTL শেষ = order expire), (খ) মান পরে gateway timeout জেনে config-এ বসান। **Alternatives:** দীর্ঘ TTL (সহজ payment, stock আটকায়) / ছোট TTL (দ্রুত release, ধীর গ্রাহক হারায়)। **Dependencies:** OD-04 (gateway session expiry), OD-21 (claim surface). **Decide now (Group A):** semantics (single timer?) + who/when re-check gateway compat. **Deferrable (C):** exact minutes value. **Refs:** B2, Q3-part, OQ-14/OQ-26, DB-01, B-1(part).
+- **Status:** **Partially resolved AD-20:** one elapsed-time timer, duration from server config only; missing duration fails closed. Numeric value remains OPEN (15 minutes is not approved). Gateway compatibility remains to be checked before prepaid activation. **Refs:** B2, OQ-14/OQ-26, DB-01.
 
 ### OD-02 — COD confirmation SLA + timer semantics
 - **সহজ বাংলায়:** COD order দিলে আমাদের লোক কতক্ষণের মধ্যে ফোন করে confirm করবে? না পেলে reservation কবে ছাড়বে?
-- **Status:** OPEN. **Preference:** 24 hours preferred — semantics unconfirmed. **Why:** COD reservation checkout থেকেই শুরু (B1), তাই confirmation window-ই আসল hold সময়; ভুয়া order stock আটকায়। **Recommended [TECH]:** semantics আগে ঠিক করুন (elapsed hours vs business hours vs attempts), মান config-এ। **Alternatives:** elapsed 24h (সরল, রাতেও timer চলে) / business-hours (বাস্তবসম্মত, জটিল) / attempts-based (retry count, ঘণ্টা নয়)। **Dependencies:** OD-01 (timer alignment), OD-15 (fraud flags), staffing (OD-14). **Decide now (A):** semantics model. **Deferrable (C):** exact hours/attempts মান। **Refs:** B3, Q3-part, OQ-26, DB-01, B-1(part)।
+- **Status:** **Partially resolved AD-20:** one elapsed-time timer, duration from server config only; missing duration fails closed. Numeric SLA remains OPEN (24 hours is only a preference). **Refs:** B3, OQ-26, DB-01.
 
 ### OD-03 — Delayed payment callback final resolution (B5)
 - **সহজ বাংলায়:** Reservation শেষ হওয়ার পর টাকা পৌঁছালে (B6 নিয়মে `paid_but_unallocated`) শেষ পর্যন্ত কী হবে — টাকা ফেরত, নাকি গ্রাহকের সাথে কথা বলে বিকল্প?

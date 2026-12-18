@@ -274,20 +274,21 @@ V1 coupon core approved by AD-18 (2026-12-18). Campaign discounts are out of thi
 | `deliveryChargePoisha` | int | ✅ | — | ≥ 0; zone-derived gross charge, snapshotted |
 | `shippingDiscountPoisha` | int | ✅ | `0` | 0 ≤ shippingDiscount ≤ deliveryChargePoisha. **AD-17 approved representation:** free-shipping value lives here so gross charge stays visible; never store delivery as 0 to represent the waiver |
 | `totalPoisha` | int | ✅ | — | = subtotal − discount − shippingDiscount + deliveryCharge. Percent discount is computed once on subtotal, rounded half-up to nearest poisha, then capped by `maxDiscountPoisha` (AD-17); integer arithmetic only |
-| `couponId` | ObjectId→coupons? | ❌ | null | + `couponSnapshot {code,type,value}` embedded? |
+| `couponId` | ObjectId→coupons? | ❌ | null | Optional; immutable `couponSnapshot {code,type,value}` embedded when used |
 | `couponRedemptionCounted` | boolean | ✅ | `false` | True only when placement incremented coupon `redeemedCount`; cancellation/expiry release decrements once and flips false in the same transaction. Rejection-release remains OPEN (AD-18 scope limit). |
-| `paymentMethod` | enum | ✅ | — | `cod / prepaid` (†OQ-17) |
+| `paymentMethod` | enum | ✅ | — | `cod / prepaid` (AD-19; customer choice; provider/payment initiation remains separate) |
 | `paymentStatus` | enum | ✅ | `cod_due`/`unpaid` by method | V1 enum in §23 — **no `partially_paid`** |
 | `fulfilmentStatus` | enum | ✅ | `pending_confirmation` | V1 enum in §23 |
 | `reviewState` | enum | ✅ | `none` | `none / pending_review / cleared / rejected` (P-3 hybrid, PROPOSED) |
 | `confirmedBy` | ObjectId→users? | ❌ | null | Null = system auto-confirm (history records actor) |
-| `reservationExpiresAt` | date? | ❌ | null | Checkout TTL (P-2); null after commit/release |
+| `reservationExpiresAt` | date | ✅ | — | Required elapsed timer from checkout config (AD-20); no default; lifecycle transition is later |
 | `shipmentId` | ObjectId→shipments? | ❌ | null | Set at dispatch |
-| `idempotencyKey` | string | ✅ | — | **Unique**; client-supplied per placement attempt |
+| `idempotencyKey` | string | ✅ | — | Actor-scoped unique with `userId`; client-supplied per placement attempt |
+| `requestHash` | string | ✅ | — | SHA-256 of canonical placement payload; same actor+key with different hash returns 409 |
 | `sourceChannel` | enum | ✅ | `web` | `web / app / admin / phone` |
 | `placedAt` | date | ✅ | now | Business timestamps displayed in Asia/Dhaka |
 
-**Indexes:** `orderNumber` unique · `idempotencyKey` unique (actor-scoping per DB-10 to be finalized at freeze) · `userId+createdAt` · `customerSnapshot.phoneE164` (admin/guest lookup — PII-indexed, access-controlled) · `fulfilmentStatus+createdAt` (ops queues) · `paymentStatus+createdAt` (reconciliation) · `reviewState+createdAt` · `{allocationStatus, reservationExpiresAt}` compound (**expiry-job claim surface, DB-01** — partial `allocationStatus=reserved` optional optimisation, never keyed on fulfilmentStatus).
+**Indexes:** `orderNumber` unique · `{userId, idempotencyKey}` unique (DB-10 actor scope) · `userId+createdAt` · `customerSnapshot.phoneE164` (admin/guest lookup — PII-indexed, access-controlled) · `fulfilmentStatus+createdAt` (ops queues) · `paymentStatus+createdAt` (reconciliation) · `reviewState+createdAt` · `{allocationStatus, reservationExpiresAt}` compound (**expiry-job claim surface, DB-01** — partial `allocationStatus=reserved` optional optimisation, never keyed on fulfilmentStatus).
 **Business rules:** snapshot fields immutable after creation (no update path; `allocationStatus` operational exception per DB-05); totals server-computed only; allocation transitions atomic with inventory counters+ledger; **never confirm a paid order without committed allocation** (B6/AD-13 APPROVED — includes post-expiry `paid_but_unallocated` resolution: admin contact, then new atomic reservation before confirming if accepted); history preserved through product/user archival (snapshots carry display truth).
 
 ## 16. payments (ledger)
@@ -421,6 +422,8 @@ V1 coupon core approved by AD-18 (2026-12-18). Campaign discounts are out of thi
 |---|---|
 | `area_refs` | BD geography reference: `{level: division/district/upazila, parentId, nameBn(req), nameEn?, zoneCode?}` — dataset source OPEN (OQ-11); addresses snapshot names from here |
 | `delivery_zones` | `{code(unique), nameBn/En, chargePoisha, freeAbovePoisha?, etaBn/En?, isServiceable}` — values OPEN (OQ-20/21) |
+| `delivery_rates` | Draft implementation config: `{upazilaId(unique), zoneCode, deliveryChargePoisha, isActive}`; no mappings/charges seeded (AD-21); permission-gated API |
+| `checkout_configs` | Draft singleton `key=checkout`; optional `prepaidReservationMs` and `codConfirmationMs` positive integer elapsed milliseconds (AD-20); no defaults; missing required value blocks placement |
 | `returns` | `{orderId, items:[{lineId, qty, reason}], photos[], status, inspectionOutcome?, outcomeMovementIds[], exchangeOrderId?, refundPaymentId?, costs{returnShippingPoisha, payer}, requestedBy, closedAt}` — lines reference stable `lineId` (DB-05/DB-16); policy OPEN (OQ-29) |
 
 ## 24. Enum summary (PROPOSED)

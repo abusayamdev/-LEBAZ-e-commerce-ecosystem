@@ -48,10 +48,10 @@
 
 | ID | Pri | Question | Proposed default |
 |---|---|---|---|
-| OQ-17 | B | **Payment mix**: COD all orders? Prepaid-only above value? Partial advance? | **Proposed:** COD + prepaid both in v1, customer's choice; advance/risk rules Phase 1.1 (`08`). |
+| OQ-17 | B | **Payment mix**: COD all orders? Prepaid-only above value? Partial advance? | **Core resolved AD-19:** COD + prepaid in V1, customer chooses one per order. Gateway/provider, payment initiation, fees and risk/advance rules remain OPEN. |
 | OQ-18 | B | **Gateway/aggregator** (SSLCommerz/ShurjoPay/AamarPay/direct bKash/other)? Onboarding/KYC owner + timeline? | **Proposed:** one aggregator; owner selects by fees/settlement/refund support. **Start merchant onboarding immediately — long lead time.** Manual wallet-transfer systemisation: recommend NO (`08`). |
 | OQ-19 | B | Fee/VAT treatment: prices VAT-inclusive? Who bears gateway/courier fees? | **Proposed:** customer-facing prices inclusive of any VAT (confirm); internal fee tracking per `08`. Accountant confirms (OQ-41). |
-| OQ-20 | B | **Delivery charges** by zone (inside/outside Dhaka), weight bases, refundability on cancel/return? | **Proposed:** flat/zone structure in `10 §2` with owner/courier numbers filled in; publish retention policy with OQ-29. |
+| OQ-20 | B | **Delivery charges** by zone (inside/outside Dhaka), weight bases, refundability on cancel/return? | **Config seam approved AD-21 only:** server-side address-resolved config; zone/mapping/charge values, weight basis, and cancellation/return refundability remain OPEN; missing config fails closed. |
 | OQ-21 | N | Free-delivery threshold (BDT amount, pre/post discount, zones)? | **Proposed:** admin-configurable threshold, default OFF until margin check. |
 | OQ-22 | B | Delivery coverage day 1: nationwide? Excluded districts list? | **Proposed:** courier-covered areas only; checkout blocks unserved (`10 §6`). |
 | OQ-23 | B | **Courier partner** + integration mode (API vs manual tracking entry), COD settlement cycle/fees, loss claims, return pickup? | **Proposed:** pick by criteria in `10 §1`; manual-entry launch acceptable, API Phase 1.1 if onboarding lags. Manifest/booking format per partner. |

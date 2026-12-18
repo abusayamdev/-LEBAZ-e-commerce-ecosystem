@@ -3,11 +3,13 @@ import { z } from 'zod';
 
 import type { Auth } from '../../lib/auth';
 import { HttpError } from '../../lib/http-error';
-import { makeRequirePermission } from '../../middleware/require-permission';
+import { makeRequireAuth, makeRequirePermission } from '../../middleware/require-permission';
 import { getRequestId } from '../../middleware/request-id';
 import { type AuthenticatedRequest } from '../identity/identity.service';
+import { AddressModel } from '../identity/address.model';
 import { ProductModel } from '../catalog/product.model';
 import { VariantModel } from '../catalog/variant.model';
+import { DeliveryRateModel } from '../orders/delivery-rate.model';
 import { COUPON_TYPES, CouponModel } from './coupon.model';
 import {
   calculateQuote,
@@ -67,20 +69,9 @@ const couponUpdateSchema = z
   })
   .refine((input) => Object.keys(input).length > 0, 'At least one field is required');
 
-/**
- * Delivery zone/charge settings are not implemented yet and OQ-20 is OPEN.
- * Fail closed rather than accepting a client charge or inventing a default.
- */
-async function resolveDeliveryCharge(_zoneCode: string): Promise<number> {
-  throw new HttpError(
-    503,
-    'DELIVERY_CONFIGURATION_MISSING',
-    'Delivery zone pricing is not configured',
-  );
-}
-
 export function registerPricingRoutes(app: Express, auth: Auth): void {
   const manageCoupons = makeRequirePermission(auth, 'coupons:manage');
+  const requireAuth = makeRequireAuth(auth);
 
   app.get('/admin/coupons', manageCoupons, async (req, res, next) => {
     try {
@@ -126,18 +117,36 @@ export function registerPricingRoutes(app: Express, auth: Auth): void {
     }
   });
 
-  app.post('/checkout/quote', async (req, res, next) => {
+  app.post('/checkout/quote', requireAuth, async (req, res, next) => {
     try {
       const schema = z.strictObject({
+        addressId: objectId,
         items: z
           .array(z.strictObject({ variantId: objectId, qty: positiveInt }))
           .min(1)
           .max(100),
-        zoneCode: z.string().trim().min(1).max(80),
         couponCode: z.string().trim().min(3).max(32).optional(),
       });
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) throw new HttpError(400, 'VALIDATION_ERROR', 'Invalid quote payload');
+      const actor = (req as AuthenticatedRequest).user!;
+      const address = await AddressModel.findOne({
+        _id: parsed.data.addressId,
+        userId: actor.id,
+        deletedAt: { $exists: false },
+      }).lean();
+      if (!address) throw new HttpError(404, 'ADDRESS_NOT_FOUND', 'Saved address not found');
+      const deliveryRate = await DeliveryRateModel.findOne({
+        upazilaId: address.upazilaId,
+        isActive: true,
+      }).lean();
+      if (!deliveryRate) {
+        throw new HttpError(
+          503,
+          'DELIVERY_CONFIGURATION_MISSING',
+          'Delivery is not configured for address',
+        );
+      }
 
       const variantIds = [...new Set(parsed.data.items.map((item) => item.variantId))];
       const variants = await VariantModel.find({
@@ -175,17 +184,16 @@ export function registerPricingRoutes(app: Express, auth: Auth): void {
         }
         subtotalPoisha += lineTotalPoisha;
       }
-      const deliveryChargePoisha = await resolveDeliveryCharge(parsed.data.zoneCode);
       const coupon = parsed.data.couponCode
         ? await findApplicableCoupon(parsed.data.couponCode, subtotalPoisha)
         : undefined;
       res.json({
         quote: calculateQuote({
           lines,
-          deliveryChargePoisha,
+          deliveryChargePoisha: deliveryRate.deliveryChargePoisha,
           ...(coupon ? { coupon } : {}),
         }),
-        zoneCode: parsed.data.zoneCode,
+        zoneCode: deliveryRate.zoneCode,
         coupon: coupon ? { code: coupon.code, type: coupon.type, value: coupon.value } : null,
       });
     } catch (err) {

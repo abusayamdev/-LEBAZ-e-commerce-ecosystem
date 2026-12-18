@@ -54,7 +54,7 @@ Actors: Guest, Customer, Super Admin, Admin/Ops, Picker/Packer (PROPOSED role, O
 | FR-AUTH-02 | Guest checkout + guest order tracking | MUST* | *PROPOSED (OQ-09) — MUST only if approved |
 | FR-AUTH-03 | Address book with BD division/district/upazila structure | MUST | Dataset source ⚠OQ-11 |
 | FR-CART-01 | Server cart for logged-in users; guest cart merge on login | SHOULD | ⚠OQ-09 |
-| FR-CHK-01 | Checkout: address, delivery charge by zone (server-computed), coupon (AD-18 core), payment choice, full BDT price breakup | MUST | Charges ⚠OQ-20; fields ⚠OQ-11 |
+| FR-CHK-01 | Checkout: address, server-computed configured delivery charge, coupon (AD-18 core), COD/prepaid customer choice (AD-19), full BDT price breakup | MUST | Zone/mapping/charge values ⚠OQ-20; address fields/dataset ⚠OQ-11; gateway choice/payment initiation ⚠OQ-18 |
 | FR-CHK-02 | Coupon validation and discount computation server-side only; one coupon per order, no stacking (AD-18) | MUST | Campaign discounts excluded; rejection-release remains OPEN |
 
 ### 3.3 Orders & fulfilment (discovery `07`, `10`)

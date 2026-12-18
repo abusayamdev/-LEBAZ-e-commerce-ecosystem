@@ -38,6 +38,11 @@ export async function writeAudit(input: AuditInput, session: ClientSession): Pro
               'perCustomerLimit',
               'redeemedCount',
               'isActive',
+              'prepaidReservationMs',
+              'codConfirmationMs',
+              'zoneCode',
+              'deliveryChargePoisha',
+              'upazilaId',
             ].includes(key),
           ),
         )

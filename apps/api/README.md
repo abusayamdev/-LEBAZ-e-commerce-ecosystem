@@ -2,7 +2,7 @@
 
 Backend API — **Node.js + Express.js + TypeScript** (stack APPROVED in brief).
 
-**Status: early implementation, schema/API not frozen.** Better Auth identity, catalogue, inventory, cart, and the approved coupon/pricing core are implemented against the current draft Data Dictionary. OPEN business inputs (including delivery zones/charges, taxonomy, size standards, inventory threshold, rejection-release behavior, and auth/session sub-decisions) remain unassumed. See `../../docs/11-project-management/CURRENT-STATUS.md` and `../../docs/11-project-management/DECISIONS.md`.
+**Status: early implementation, schema/API not frozen.** Better Auth identity, catalogue, inventory, cart, pricing, and authenticated order placement are implemented against the current draft Data Dictionary. Delivery rates and timer durations have server-side admin config seams with no defaults; checkout requires explicit rates and timers. Guest checkout, gateway initiation, campaign rules, rejection-release behavior, and remaining policy values stay unimplemented/open. See `../../docs/11-project-management/CURRENT-STATUS.md` and `../../docs/11-project-management/DECISIONS.md`.
 
 ## Run (independent)
 
@@ -39,5 +39,6 @@ Copy `.env.example` to `.env` for local values. Never commit secrets (`.env` is 
 - Permission-gated catalogue management: category/brand create/update (guarded category delete; brands archive to retain references), product create/update/publish/archive, and variant create/update under `/admin/catalog/*`.
 - Admin inventory: `GET /admin/inventory`, `GET /admin/inventory/low-stock`, `POST /admin/inventory/stock-in`, `POST /admin/inventory/adjustments` (permission-gated).
 - Authenticated cart/wishlist: `/me/cart`, `/me/cart/items`, `/me/wishlist`, `/me/wishlist/items`. Guest cart and merge are deliberately deferred while OQ-09 is OPEN.
-- Pricing: permission-gated `/admin/coupons` CRUD (deletion archives), plus server-priced `POST /checkout/quote`. Coupon math is integer poisha and follows AD-17/AD-18; quote currently fails closed until the OPEN delivery-zone charge configuration (OQ-20) exists. Redemption increment/release helpers are placement-transaction seams; order integration lands in PROMPT-019.
-- Product/variant delete is modeled as archive/deactivation. Variant price changes and creation are audited transactionally. Stock mutations are audited transactionally; reservation/checkout flows are not implemented in this module.
+- Pricing: permission-gated `/admin/coupons` CRUD (deletion archives), plus authenticated server-priced `POST /checkout/quote` using an owned saved address. Coupon math is integer poisha and follows AD-17/AD-18; quote fails closed until delivery-rate config exists.
+- Orders: authenticated `POST /orders` requires `Idempotency-Key`, saved address, and payment choice. It recomputes current variant prices, resolves delivery rate by saved upazila, requires method-specific timer config, snapshots order/address/items/coupon, and atomically reserves every cart line with movements, audit, and coupon redemption. No payment initiation or cart clearing. Admin config endpoints: `/admin/checkout-config` (`settings:manage`) and `/admin/delivery-rates` (`shipping:manage`); no policy values are seeded.
+- Product/variant delete is modeled as archive/deactivation. Variant price changes and creation are audited transactionally. Stock mutations are audited transactionally; allocation commit/release/expiry lifecycle remains PROMPT-020.
