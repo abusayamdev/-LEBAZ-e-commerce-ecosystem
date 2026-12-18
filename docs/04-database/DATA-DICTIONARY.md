@@ -247,7 +247,7 @@ Refresh-token sessions (device-bound). Access-token mechanism itself is OPEN (OQ
 | `isActive` | boolean | ✅ | `true` | |
 
 **Indexes:** `code` unique · `isActive+startsAt+endsAt`.
-**Business rules:** discount computed server-side only; stacking rules OPEN (OQ-33); coupon snapshot stored on the order.
+**Business rules:** discount computed server-side only; stacking rules OPEN (OQ-33); coupon snapshot stored on the order. **Atomic protocol (DB-15):** placement transaction first conditionally increments `redeemedCount` only if `< totalLimit` and inside validity window (atomic update on the coupon doc); per-customer limit checked inside the same transaction after that increment (counting this customer's prior redeemed orders); redemption-release transitions on cancel/expire/reject decrement **exactly once** guarded by order `couponRedemptionCounted` flag — *which* terminal events release is Q10/OD-11 OPEN (do not implement a release choice until decided).
 
 ## 15. orders
 

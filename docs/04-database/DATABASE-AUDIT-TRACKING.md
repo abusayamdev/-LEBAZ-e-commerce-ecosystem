@@ -53,3 +53,5 @@
 ## Freeze path (unchanged)
 
 DB-01…DB-05 document fixes → owner answers Q1–Q11 → HIGH/MEDIUM fixes → freeze Data Dictionary/ERD v1.0 → implement Mongoose models + tests. Until then every row above stays UNRESOLVED.
+
+**Re-audit update (PROMPT-003, 2026-12-18):** DB-01, DB-03, DB-04, DB-05 → RESOLVED-IN-DESIGN (v0.3-draft); DB-02 → PARTIALLY (seam written, rounding Q1 open); DB-06, DB-07, DB-08 → RESOLVED-IN-DESIGN; DB-09, DB-15, DB-16 → PARTIALLY RESOLVED. Verdict: **READY FOR OWNER FREEZE APPROVAL REVIEW** (see DATABASE-REVIEW-REPORT §20) — not frozen; implementation prompts PROMPT-012+ proceed against the v0.3-draft design at owner's direction.

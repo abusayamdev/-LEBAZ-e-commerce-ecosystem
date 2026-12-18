@@ -434,3 +434,24 @@ sequenceDiagram
 The v0.2 design is **ready to present to the owner for review** (this report + checklist `REVISED-APPROVAL-CHECKLIST.md` + Q1–Q11), but it **needs revision before it can be approved as a frozen schema or implemented**: CRITICAL findings DB-01…DB-05 must be written into the design documents, HIGH findings fixed in the same revision, and owner values/policies (Q1–Q11, §13) supplied or explicitly deferred-as-config. Until then: **no freeze, no Mongoose models, no implementation.**
 
 *No APPROVED/PROPOSED/OPEN status was changed by this audit. Owner preferences (P-1…P-6) and technical recommendations in this report remain distinct and unapproved until explicit owner sign-off.*
+
+## 20. Re-audit (PROMPT-003, 2026-12-18)
+
+Re-audit of the v0.3-draft revised design (ERD 0.2-draft + Data Dictionary 0.3-draft, post PROMPT-002). Method: re-read revised sections, grep consistency sweeps (stale expiry index, charge-guard filter, `sizeCode`/`colourKey`, `lineId`, terminal states), scenario re-check S1–S8 against revised text.
+
+| ID | Re-audit verdict | Evidence in revised docs |
+|---|---|---|
+| DB-01 | 🟢 RESOLVED-IN-DESIGN | Order-level `allocationStatus` + compound `{allocationStatus, reservationExpiresAt}` claim surface (Dictionary §15); ERD §4 aligned |
+| DB-02 | 🟡 PARTIALLY RESOLVED | `shippingDiscountPoisha` seam + equation written; rounding mode still OPEN (Q1/OD-06) |
+| DB-03 | 🟢 RESOLVED-IN-DESIGN | Terminal-state guard filter in Dictionary §16 |
+| DB-04 | 🟢 RESOLVED-IN-DESIGN | Normative allowlist/blocklist in Dictionary §22 |
+| DB-05 | 🟢 RESOLVED-IN-DESIGN | `lineId` + mutability carve-out (§1/§15), returns/reviews references updated |
+| DB-06 | 🟢 RESOLVED-IN-DESIGN | `sizeCode`/`colourKey` normalized keys + compound unique (§9); vocabulary values remain owner input OD-10 |
+| DB-07 | 🟢 RESOLVED-IN-DESIGN | Omit-nulls/partial-filter convention (§1), applied to listed indexes |
+| DB-08 | 🟢 RESOLVED-IN-DESIGN | Adjustment guard + Committed→Released (§10/§11) |
+| DB-09 | 🟡 PARTIALLY RESOLVED | Sorted-update + bounded-retry convention stated (transaction helper implemented PROMPT-009); order-number mechanism still to specify at freeze (OD-22) |
+| DB-15 | 🟡 PARTIALLY RESOLVED | Atomic protocol written (§14); release-on-cancel choice still OPEN (Q10/OD-11) |
+| DB-16 | 🟡 PARTIALLY RESOLVED | Returns lineId/outcomeMovements/exchange refs written (§23); policy values OPEN (OD-12) |
+| DB-17…DB-30 (others) | 🟡 OPEN / DEFERRED-AT-FREEZE | Unchanged by revision; tracked in DATABASE-AUDIT-TRACKING.md |
+
+**Re-audit outcome: READY FOR OWNER FREEZE APPROVAL REVIEW** — i.e. the revised design may be presented for the owner's freeze decision (OD-21 sign-off at item level). It is **not frozen** by this re-audit: freeze still requires explicit owner approval of the v0.3-draft documents as-is (with Q1 rounding and B2/B3/B5 values either decided or explicitly deferred-as-config). Scenario re-check: S1/S4/S6 safe-by-design (unchanged); S2/S3/S5/S7/S8 now have specified safeguards (claim surface, CAS, movement keys, terminal guard) whose *implementation* is verified in PROMPT-020/021/033 tests, not by this paper audit.
